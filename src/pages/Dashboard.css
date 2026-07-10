@@ -1,0 +1,483 @@
+/* ==========================================
+   PREMIUM REDESIGNED EMPLOYEE DASHBOARD CSS
+   ========================================== */
+
+.dashboard-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.dashboard-header-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .dashboard-header-section {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.greeting-container {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.back-btn {
+  padding: 0.5rem;
+  background-color: var(--card);
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.back-btn:hover {
+  background-color: var(--muted);
+  transform: translateX(-2px);
+}
+
+.greeting-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--foreground);
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .greeting-title {
+    font-size: 1.875rem;
+  }
+}
+
+.highlight-text {
+  color: var(--primary);
+}
+
+.date-text {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  margin-top: 0.25rem;
+}
+
+.clock-widget {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: rgba(255, 255, 255, 0.65) !important;
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  padding: 0.5rem 1rem;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+  width: fit-content;
+  transition: transform 0.25s ease;
+}
+
+.clock-widget:hover {
+  transform: translateY(-1px);
+}
+
+.clock-icon-bg {
+  height: 1.75rem;
+  width: 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(245, 158, 11, 0.12);
+  color: #D97706;
+}
+
+.clock-time {
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+}
+
+/* Grids */
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+@media (min-width: 1024px) {
+  .main-grid {
+    grid-template-columns: 1.2fr 0.8fr;
+  }
+}
+
+/* Session Control Card */
+.session-card {
+  position: relative;
+  background: rgba(255, 255, 255, 0.68) !important; /* Apple Glass */
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  border-radius: 24px;
+  padding: 2.5rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.session-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.06), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+.session-card.working {
+  border-color: rgba(245, 158, 11, 0.3) !important;
+  box-shadow: 0 12px 40px rgba(245, 158, 11, 0.08), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+}
+
+.session-card.working:hover {
+  box-shadow: 0 18px 48px rgba(245, 158, 11, 0.15), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+.session-badge-container {
+  margin-bottom: 1.5rem;
+}
+
+.session-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--muted-foreground);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+
+.session-badge.working {
+  background: rgba(34, 197, 94, 0.1);
+  color: var(--success);
+  border-color: rgba(34, 197, 94, 0.2);
+}
+
+.indicator-dot {
+  height: 0.5rem;
+  width: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--muted-foreground);
+}
+
+.indicator-dot.working {
+  background-color: var(--success);
+  animation: pulse-dot 2s infinite;
+}
+
+@keyframes pulse-dot {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 1;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
+  }
+  100% {
+    transform: scale(0.9);
+    opacity: 0.6;
+  }
+}
+
+.timer-wrapper {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.timer-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.5rem;
+}
+
+.timer-huge {
+  font-size: 3.5rem;
+  font-weight: 800;
+  font-family: var(--font-mono);
+  letter-spacing: -0.05em;
+  color: var(--foreground);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+}
+
+/* Action button styling */
+.session-btn {
+  height: 6.5rem;
+  width: 6.5rem;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  outline: none;
+  padding: 0;
+  margin-bottom: 1.5rem;
+}
+
+.session-btn.working {
+  background: #EF4444; /* iOS Red */
+  color: #ffffff;
+  box-shadow: 0 10px 25px rgba(239, 68, 68, 0.25);
+}
+
+.session-btn.offline {
+  background: linear-gradient(135deg, #F59E0B, #D97706); /* Premium Yellow/Amber */
+  color: #ffffff;
+  box-shadow: 0 10px 25px rgba(245, 158, 11, 0.25);
+}
+
+.session-btn:hover {
+  transform: scale(1.08);
+}
+
+.session-btn:active {
+  transform: scale(0.95);
+}
+
+.session-btn-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.action-text {
+  text-align: center;
+}
+
+.action-label {
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+/* User Info Grid */
+.info-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.user-card {
+  background: rgba(255, 255, 255, 0.68) !important; /* Apple Glass */
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  border-radius: 20px;
+  padding: 1.75rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.user-card:hover {
+  border-color: rgba(245, 158, 11, 0.3) !important;
+  transform: translateY(-4px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.06), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+.avatar-initial {
+  height: 4rem;
+  width: 4rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #F59E0B, #D97706);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.avatar-initial img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.user-details h3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin: 0 0 0.25rem 0;
+  color: var(--foreground);
+}
+
+.user-role {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  margin: 0 0 0.75rem 0;
+}
+
+.user-id-badge {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+
+.badge-label {
+  background: #111827; /* iOS Dark Text color */
+  color: #ffffff;
+  padding: 0.25rem 0.5rem;
+}
+
+.badge-value {
+  padding: 0.25rem 0.5rem;
+  color: var(--foreground);
+}
+
+.time-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.time-card {
+  background: rgba(255, 255, 255, 0.68) !important; /* Apple Glass */
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  border-radius: 18px;
+  padding: 1.25rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.time-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(245, 158, 11, 0.3) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.06), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+.time-icon-wrapper {
+  height: 2.5rem;
+  width: 2.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.time-card.clock-in .time-icon-wrapper {
+  background: rgba(34, 197, 94, 0.12);
+  color: #10B981;
+}
+
+.time-card.clock-out .time-icon-wrapper {
+  background: rgba(59, 130, 246, 0.12);
+  color: #3B82F6;
+}
+
+.time-card .time-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.time-value-display {
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: var(--foreground);
+  margin: 0.125rem 0 0 0;
+}
+
+/* Recharts Chart Card */
+.chart-card {
+  background: rgba(255, 255, 255, 0.68) !important; /* Apple Glass */
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  border-radius: 20px;
+  padding: 1.75rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.chart-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.06), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+.chart-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.chart-icon {
+  height: 2.25rem;
+  width: 2.25rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--foreground);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.chart-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--foreground);
+  margin: 0;
+}
+
+.chart-container {
+  height: 15rem;
+  width: 100%;
+}

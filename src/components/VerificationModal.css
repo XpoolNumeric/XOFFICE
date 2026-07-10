@@ -1,0 +1,119 @@
+/* Verification Modal */
+.verification-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 50;
+    backdrop-filter: blur(4px);
+    padding: 1rem;
+}
+
+.verification-card {
+    background-color: white;
+    border-radius: 1rem;
+    padding: 2rem;
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.verification-icon-wrapper {
+    background-color: #FEFCE8;
+    /* yellow-50 */
+    width: 4rem;
+    height: 4rem;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto 1.5rem auto;
+}
+
+.verification-icon {
+    width: 2rem;
+    height: 2rem;
+    color: #CA8A04;
+    /* yellow-600 */
+}
+
+.verification-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 0.5rem;
+}
+
+.verification-subtitle {
+    color: #6B7280;
+    margin-bottom: 1.5rem;
+}
+
+.verification-timer {
+    font-size: 2.25rem;
+    font-weight: 700;
+    color: #111827;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 1.5rem;
+}
+
+.verification-alert {
+    background-color: #FEF2F2;
+    /* red-50 */
+    color: #991B1B;
+    /* red-800 */
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    margin-bottom: 1.5rem;
+}
+
+.verify-btn {
+    width: 100%;
+    background-color: #2563EB;
+    color: white;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    transition: background-color 0.2s;
+    border: none;
+    cursor: pointer;
+}
+
+.verify-btn:hover {
+    background-color: #1D4ED8;
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@media (max-width: 640px) {
+    .verification-card {
+        padding: 1.5rem;
+    }
+
+    .verification-title {
+        font-size: 1.25rem;
+    }
+}

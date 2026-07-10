@@ -1,0 +1,303 @@
+/* ==========================================
+   PREMIUM REDESIGNED ADMIN EMPLOYEES CSS
+   ========================================== */
+
+.admin-employees-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.admin-employees-header {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .admin-employees-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.page-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--foreground);
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+.title-icon {
+  height: 1.5rem;
+  width: 1.5rem;
+  color: var(--primary);
+}
+
+.add-employee-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.25rem;
+  background-color: var(--foreground);
+  color: var(--background);
+  border-radius: var(--radius);
+  font-weight: 700;
+  font-size: 0.875rem;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  border: none;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+
+@media (min-width: 768px) {
+  .add-employee-btn {
+    width: auto;
+  }
+}
+
+.add-employee-btn:hover {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  transform: translateY(-1px);
+}
+
+/* Desktop Table Card Layout */
+.desktop-table-card {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .desktop-table-card {
+    display: block;
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    border-radius: 1.25rem;
+    overflow: hidden;
+  }
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.employees-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.table-header-cell {
+  padding: 1rem 1.5rem;
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+.employees-table tbody tr {
+  border-bottom: 1px solid var(--border);
+}
+
+.employees-table tbody tr:hover td {
+  background-color: var(--muted);
+}
+
+.table-cell {
+  padding: 1.25rem 1.5rem;
+  color: var(--foreground);
+}
+
+.employee-name {
+  font-weight: 700;
+}
+
+.employee-id-badge {
+  display: inline-flex;
+  align-items: center;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  color: var(--foreground);
+}
+
+.job-role {
+  font-weight: 500;
+}
+
+.actions-cell {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.action-btn {
+  padding: 0.5rem;
+  border-radius: 8px;
+  background-color: transparent;
+  color: var(--muted-foreground);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.action-btn:hover {
+  border-color: var(--border);
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+
+.action-btn.view:hover {
+  color: var(--info);
+  background-color: rgba(59, 130, 246, 0.08);
+  border-color: rgba(59, 130, 246, 0.15);
+}
+
+.action-btn.edit:hover {
+  color: var(--primary);
+  background-color: rgba(255, 193, 7, 0.08);
+  border-color: rgba(255, 193, 7, 0.15);
+}
+
+.action-btn.delete:hover {
+  color: var(--danger);
+  background-color: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.15);
+}
+
+.loading-cell, .empty-cell {
+  padding: 3rem;
+  text-align: center;
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+
+/* Mobile Card Layout */
+.mobile-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .mobile-grid {
+    display: none; /* Hidden on desktop */
+  }
+}
+
+.mobile-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1.25rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  transition: border-color 0.2s;
+}
+
+.mobile-card:hover {
+  border-color: var(--primary);
+}
+
+.mobile-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.75rem;
+}
+
+.mobile-employee-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--foreground);
+  margin: 0;
+}
+
+.mobile-id-badge {
+  display: inline-block;
+  margin-top: 0.25rem;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.125rem 0.375rem;
+  color: var(--foreground);
+}
+
+.mobile-actions {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.mobile-action-btn {
+  padding: 0.375rem;
+  border-radius: 6px;
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-action-btn:hover {
+  color: var(--foreground);
+  background-color: var(--border);
+}
+
+.mobile-action-btn.view:hover {
+  color: var(--info);
+  background-color: rgba(59, 130, 246, 0.08);
+}
+
+.mobile-action-btn.edit:hover {
+  color: var(--primary);
+  background-color: rgba(255, 193, 7, 0.08);
+}
+
+.mobile-action-btn.delete:hover {
+  color: var(--danger);
+  background-color: rgba(239, 68, 68, 0.08);
+}
+
+.mobile-card-footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+}
+
+.mobile-card-footer span:first-child {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+
+.mobile-card-footer .role-value {
+  font-weight: 600;
+  color: var(--foreground);
+}

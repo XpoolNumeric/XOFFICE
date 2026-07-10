@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Xoffice</string>
+    <string name="title_activity_main">Xoffice</string>
+    <string name="package_name">com.xpool.office</string>
+    <string name="custom_url_scheme">com.xpool.office</string>
+</resources>

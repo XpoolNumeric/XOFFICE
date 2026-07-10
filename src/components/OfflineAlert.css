@@ -1,0 +1,78 @@
+.offline-alert-overlay {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    z-index: 9999;
+    animation: slideIn 0.3s ease-out forwards;
+}
+
+.offline-alert-card {
+    background-color: #FEFCE8;
+    /* yellow-50 */
+    border: 1px solid #FCD34D;
+    /* yellow-300 */
+    border-radius: 0.75rem;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    max-width: 90vw;
+}
+
+.offline-icon-wrapper {
+    background-color: #FEF08A;
+    /* yellow-200 */
+    padding: 0.5rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.offline-icon {
+    color: #B45309;
+    /* yellow-700 */
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.offline-content h3 {
+    color: #92400E;
+    /* yellow-800 */
+    font-weight: 600;
+    font-size: 1rem;
+    margin: 0;
+}
+
+.offline-content p {
+    color: #b45309;
+    /* yellow-700 */
+    font-size: 0.875rem;
+    margin: 0.25rem 0 0 0;
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@media (max-width: 640px) {
+    .offline-alert-overlay {
+        bottom: 1rem;
+        right: 1rem;
+        left: 1rem;
+    }
+
+    .offline-alert-card {
+        width: 100%;
+        max-width: none;
+    }
+}
