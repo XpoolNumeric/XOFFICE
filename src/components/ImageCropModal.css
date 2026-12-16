@@ -1,0 +1,455 @@
+/* =========================================================
+   IMAGE CROP & ADJUST MODAL STYLING
+   ========================================================= */
+
+.crop-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  animation: cropFadeIn 0.22s ease-out;
+}
+
+@keyframes cropFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.crop-modal-card {
+  width: 100%;
+  max-width: 410px;
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e2e8f0;
+}
+
+:root.dark .crop-modal-card {
+  background: #161616;
+  border-color: #262626;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+}
+
+/* Header */
+.crop-modal-header {
+  padding: 1rem 1.25rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+:root.dark .crop-modal-header {
+  border-color: #262626;
+}
+
+.crop-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.crop-header-icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #fef3c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+:root.dark .crop-header-icon-wrap {
+  background: #78350f33;
+}
+
+.crop-modal-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+  line-height: 1.2;
+}
+
+:root.dark .crop-modal-title {
+  color: #F5F5F5;
+}
+
+.crop-modal-subtitle {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin: 0.15rem 0 0;
+  line-height: 1.2;
+}
+
+:root.dark .crop-modal-subtitle {
+  color: #A3A3A3;
+}
+
+.crop-modal-close-btn {
+  background: transparent;
+  border: none;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.crop-modal-close-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+:root.dark .crop-modal-close-btn:hover {
+  background: #262626;
+  color: #F5F5F5;
+}
+
+/* Viewport Area */
+.crop-viewport-container {
+  padding: 1.25rem 1rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+}
+
+:root.dark .crop-viewport-container {
+  background: #000000;
+}
+
+.crop-viewport {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #0f172a;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
+}
+
+.crop-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.crop-preview-img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none !important;
+  max-height: none !important;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Circular Mask Overlay: Darkens outside and outlines the circular crop with golden amber border */
+.crop-circular-mask {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.7);
+  border: 3px solid #facc15;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+/* Subtitle Hint inside Viewport */
+.crop-drag-hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(4px);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  letter-spacing: 0.02em;
+}
+
+/* Controls Section */
+.crop-controls-section {
+  padding: 0.85rem 1.25rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.crop-zoom-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.crop-ctrl-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.crop-ctrl-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+:root.dark .crop-ctrl-btn {
+  background: #262626;
+  border-color: #3A3A3A;
+  color: #D4D4D4;
+}
+
+:root.dark .crop-ctrl-btn:hover {
+  background: #3A3A3A;
+  color: #ffffff;
+}
+
+.crop-slider-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.crop-zoom-slider {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: #e2e8f0;
+  outline: none;
+  cursor: pointer;
+}
+
+:root.dark .crop-zoom-slider {
+  background: #3A3A3A;
+}
+
+.crop-zoom-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #f59e0b;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(245, 158, 11, 0.4);
+  transition: transform 0.15s ease;
+}
+
+.crop-zoom-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+
+.crop-zoom-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #f59e0b;
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Auxiliary Buttons: Rotate & Reset */
+.crop-aux-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.crop-aux-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.crop-aux-btn:hover {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+:root.dark .crop-aux-btn {
+  border-color: #3A3A3A;
+  color: #A3A3A3;
+}
+
+:root.dark .crop-aux-btn:hover {
+  background: #262626;
+  color: #ffffff;
+  border-color: #525252;
+}
+
+/* Footer */
+.crop-modal-footer {
+  padding: 0.85rem 1.25rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  border-top: 1px solid #f1f5f9;
+}
+
+:root.dark .crop-modal-footer {
+  border-color: #262626;
+}
+
+.crop-btn-cancel {
+  padding: 0.55rem 1rem;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.crop-btn-cancel:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+:root.dark .crop-btn-cancel {
+  border-color: #3A3A3A;
+  color: #A3A3A3;
+}
+
+:root.dark .crop-btn-cancel:hover {
+  background: #262626;
+  color: #F5F5F5;
+}
+
+.crop-btn-apply {
+  padding: 0.55rem 1.2rem;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  border: none;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+  transition: all 0.18s ease;
+}
+
+.crop-btn-apply:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.45);
+}
+
+.crop-btn-apply:active {
+  transform: translateY(0);
+}
+
+.crop-btn-apply:disabled,
+.crop-btn-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.crop-loading-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: cropSpin 0.7s linear infinite;
+  display: inline-block;
+}
+
+@keyframes cropSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Page Mode (Dedicated Full-Page Cropper View) */
+.crop-page-wrapper {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.5rem 0;
+}
+
+.crop-page-card {
+  width: 100%;
+  max-width: 480px;
+  background: #ffffff;
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+:root.dark .crop-page-card {
+  background: #161616;
+  border-color: #262626;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.crop-btn-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}

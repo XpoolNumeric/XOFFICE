@@ -11,11 +11,24 @@ export async function initCapacitor() {
     }
 
     try {
-        // Status Bar Configuration (White Background with Black Icons)
+        // Status Bar Configuration (Matches active light/dark theme immediately on boot)
         const { StatusBar, Style } = await import('@capacitor/status-bar');
-        await StatusBar.setBackgroundColor({ color: '#ffffff' });
-        await StatusBar.setStyle({ style: Style.Light });
-        await StatusBar.setOverlaysWebView({ overlay: false });
+        const isDark = document.documentElement.classList.contains('dark');
+        try {
+            await StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light });
+        } catch {
+            // StatusBar style unavailable
+        }
+        try {
+            await StatusBar.setBackgroundColor({ color: isDark ? '#000000' : '#FEFBF3' });
+        } catch {
+            // StatusBar background color unavailable
+        }
+        try {
+            await StatusBar.setOverlaysWebView({ overlay: false });
+        } catch {
+            // StatusBar overlay setting unavailable
+        }
         console.log('[Capacitor] StatusBar configured.');
     } catch (e) {
         console.warn('[Capacitor] StatusBar plugin not available:', e);

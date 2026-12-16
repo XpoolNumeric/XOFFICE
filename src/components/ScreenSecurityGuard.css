@@ -1,0 +1,294 @@
+.screen-security-capture-alert {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    left: 16px;
+    right: 16px;
+    z-index: 99995;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: #fef2f2;
+    border: 1.5px solid #ef4444;
+    color: #7f1d1d;
+    box-shadow: 0 12px 28px rgba(220, 38, 38, 0.2);
+    animation: screenSecuritySnapIn 0.08s ease-out forwards;
+}
+
+.screen-security-capture-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: #dc2626;
+}
+
+.screen-security-capture-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12.5px;
+    line-height: 1.35;
+}
+
+.screen-security-capture-text strong {
+    font-size: 13px;
+    font-weight: 700;
+    color: #991b1b;
+}
+
+.screen-security-capture-close {
+    flex-shrink: 0;
+    background: transparent;
+    border: none;
+    color: #991b1b;
+    padding: 4px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+@keyframes screenSecuritySnapIn {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.screen-security-fallback-banner {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    left: 16px;
+    right: 16px;
+    z-index: 99990;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: #fffbeb;
+    border: 1px solid #f59e0b;
+    color: #92400e;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+}
+
+.screen-security-fallback-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: #d97706;
+}
+
+.screen-security-fallback-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+
+.screen-security-fallback-text strong {
+    font-size: 13px;
+    font-weight: 700;
+    color: #78350f;
+}
+
+.screen-security-fallback-close {
+    flex-shrink: 0;
+    background: transparent;
+    border: none;
+    color: #92400e;
+    padding: 4px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.screen-security-recording-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(15, 23, 42, 0.94);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+.screen-security-overlay-card {
+    width: 100%;
+    max-width: 390px;
+    padding: 28px 24px;
+    border-radius: 22px;
+    background: #ffffff;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.screen-security-overlay-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #b45309;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin-bottom: 18px;
+}
+
+.screen-security-overlay-icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 20px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #dc2626;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+}
+
+.screen-security-overlay-title {
+    margin: 0 0 10px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.screen-security-overlay-desc {
+    margin: 0 0 16px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #475569;
+}
+
+.screen-security-overlay-hint {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    font-size: 12.5px;
+    line-height: 1.4;
+    margin-bottom: 18px;
+    text-align: left;
+}
+
+.screen-security-overlay-hint svg {
+    flex-shrink: 0;
+    color: #d97706;
+}
+
+.screen-security-recheck-btn {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(217, 119, 6, 0.25);
+}
+
+.screen-security-recheck-btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.screen-security-recheck-btn .spin {
+    animation: screenSecuritySpin 1s linear infinite;
+}
+
+@keyframes screenSecuritySpin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+:root.dark .screen-security-capture-alert {
+    background: #2b1318;
+    border-color: #f87171;
+    color: #fecaca;
+}
+
+:root.dark .screen-security-capture-text strong {
+    color: #fee2e2;
+}
+
+:root.dark .screen-security-capture-close {
+    color: #fecaca;
+}
+
+:root.dark .screen-security-fallback-banner {
+    background: #251d0b;
+    border-color: #fbbf24;
+    color: #fde68a;
+}
+
+:root.dark .screen-security-fallback-text strong {
+    color: #fef3c7;
+}
+
+:root.dark .screen-security-fallback-close {
+    color: #fde68a;
+}
+
+:root.dark .screen-security-overlay-card {
+    background: #161616;
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+:root.dark .screen-security-overlay-badge {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+}
+
+:root.dark .screen-security-overlay-icon {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(248, 113, 113, 0.35);
+    color: #f87171;
+}
+
+:root.dark .screen-security-overlay-title {
+    color: #F5F5F5;
+}
+
+:root.dark .screen-security-overlay-desc {
+    color: #D4D4D4;
+}
+
+:root.dark .screen-security-overlay-hint {
+    background: #0D0D0D;
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #D4D4D4;
+}
+
+:root.dark .screen-security-recheck-btn {
+    color: #0D0D0D;
+}

@@ -13,3 +13,5 @@ createRoot(document.getElementById('root')).render(
 
 // Initialize Capacitor native plugins after React mount
 initCapacitor()
+
+

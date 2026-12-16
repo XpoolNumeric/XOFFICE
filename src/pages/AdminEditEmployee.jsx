@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import Layout from '../components/Layout';
 import { supabase } from '../lib/supabase';
+import { invalidateEmployeesDirectory } from '../services/employeeDirectoryService';
 import { useAuth } from '../context/AuthContext';
 import { UserCog, ArrowLeft, Save } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -12,9 +13,11 @@ export default function AdminEditEmployee() {
     const { id } = useParams();
     const [loading, setLoading] = useState(false);
     const [fetching, setFetching] = useState(true);
+    const [initialEmail, setInitialEmail] = useState('');
     const [formData, setFormData] = useState({
         name: '',
         employee_id: '',
+        email: '',
         password: '',
         job_role: '',
         role: 'employee'
@@ -37,10 +40,15 @@ export default function AdminEditEmployee() {
                 .single();
 
             if (error) throw error;
+
+            invalidateEmployeesDirectory(id);
             if (data) {
+                const normalizedEmail = data.email ? String(data.email).trim().toLowerCase() : '';
+                setInitialEmail(normalizedEmail);
                 setFormData({
                     name: data.name,
                     employee_id: data.employee_id,
+                    email: normalizedEmail,
                     password: data.password || '', // Handle cases where password might not be returned or needed
                     job_role: data.job_role,
                     role: data.role || 'employee'
@@ -59,19 +67,31 @@ export default function AdminEditEmployee() {
         e.preventDefault();
         setLoading(true);
         try {
+            const normalizedNewEmail = formData.email ? formData.email.trim().toLowerCase() : '';
+            const updatePayload = {
+                name: formData.name,
+                employee_id: formData.employee_id,
+                email: normalizedNewEmail || null,
+                password: formData.password,
+                job_role: formData.job_role,
+                role: formData.role
+            };
+
+            // Reset stale Google OAuth link when Admin changes or clears the employee's email
+            if (normalizedNewEmail !== initialEmail) {
+                updatePayload.google_auth_user_id = null;
+                updatePayload.google_email = null;
+            }
+
             // Update employee data
             const { error } = await supabase
                 .from('employees')
-                .update({
-                    name: formData.name,
-                    employee_id: formData.employee_id,
-                    password: formData.password,
-                    job_role: formData.job_role,
-                    role: formData.role
-                })
+                .update(updatePayload)
                 .eq('id', id);
 
             if (error) throw error;
+
+            invalidateEmployeesDirectory(id);
 
             alert('Employee updated successfully!');
             navigate('/admin/employees');
@@ -127,6 +147,17 @@ export default function AdminEditEmployee() {
                                 value={formData.employee_id}
                                 onChange={e => setFormData({ ...formData, employee_id: e.target.value })}
                                 placeholder="e.g. EMP001"
+                            />
+                        </div>
+
+                        <div className="form-group">
+                            <label className="form-label">Authorized Google Email</label>
+                            <input
+                                type="email"
+                                className="form-input"
+                                value={formData.email}
+                                onChange={e => setFormData({ ...formData, email: e.target.value })}
+                                placeholder="e.g. employee@gmail.com (for Continue with Google)"
                             />
                         </div>
 

@@ -1,0 +1,349 @@
+/* ==========================================================
+   PERFORMANCE SUMMARY CARD STYLES
+   Pixel-perfect implementation of the performance metric card
+   ========================================================== */
+
+.perf-summary-card {
+    background: #ffffff;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    border-radius: 24px;
+    padding: 24px 28px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.04), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    transition: all 0.2s ease-in-out;
+}
+
+/* Card Header */
+.perf-summary-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.perf-header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.perf-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+    flex-shrink: 0;
+}
+
+.perf-summary-title {
+    font-size: 1.18rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 0;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+}
+
+.perf-summary-subtitle {
+    font-size: 0.84rem;
+    color: #64748B;
+    margin: 3px 0 0 0;
+    line-height: 1.3;
+}
+
+.perf-cycle-badge {
+    padding: 6px 14px;
+    border-radius: 9999px;
+    background: #F1F5F9;
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    border: 1px solid #E2E8F0;
+    white-space: nowrap;
+}
+
+/* Metric Blocks */
+.perf-metric-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.perf-metric-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.perf-metric-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #1E293B;
+    letter-spacing: -0.01em;
+}
+
+/* Status Pill Badges */
+.perf-badge-pill {
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+.perf-badge-pill.amber {
+    background: #FEF3C7;
+    color: #B45309;
+    border: 1px solid #FDE68A;
+}
+
+.perf-badge-pill.red {
+    background: #FEE2E2;
+    color: #DC2626;
+    border: 1px solid #FECACA;
+}
+
+.perf-badge-pill.green {
+    background: #D1FAE5;
+    color: #065F46;
+    border: 1px solid #A7F3D0;
+}
+
+.perf-badge-pill.gray {
+    background: #F1F5F9;
+    color: #64748B;
+    border: 1px solid #E2E8F0;
+}
+
+/* Progress Track & Bar */
+.perf-progress-track {
+    width: 100%;
+    height: 8px;
+    background: #F1F5F9;
+    border-radius: 9999px;
+    overflow: hidden;
+    position: relative;
+}
+
+.perf-progress-bar {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.perf-progress-bar.amber {
+    background: #F59E0B;
+}
+
+.perf-progress-bar.red {
+    background: #F87171;
+}
+
+.perf-progress-bar.green {
+    background: #10B981;
+}
+
+.perf-progress-bar.gray {
+    background: #94A3B8;
+}
+
+/* Metric Footer */
+.perf-metric-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: #64748B;
+    font-weight: 500;
+}
+
+.perf-footer-left {
+    color: #64748B;
+}
+
+.perf-footer-right {
+    font-weight: 600;
+    color: #334155;
+}
+
+.perf-footer-right.highlight {
+    color: #059669;
+    font-weight: 700;
+}
+
+/* Empty State */
+.perf-empty-state {
+    padding: 24px 16px;
+    text-align: center;
+    background: #F8FAFC;
+    border: 1px dashed #CBD5E1;
+    border-radius: 16px;
+    margin-top: 8px;
+}
+
+.perf-empty-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #334155;
+    margin: 0 0 6px 0;
+}
+
+.perf-empty-desc {
+    font-size: 0.82rem;
+    color: #64748B;
+    margin: 0;
+    line-height: 1.4;
+}
+
+/* Skeletons */
+.skeleton-card {
+    pointer-events: none;
+}
+
+.skeleton-box {
+    background: #E2E8F0;
+    animation: perfPulse 1.5s infinite ease-in-out;
+}
+
+.skeleton-line {
+    background: #E2E8F0;
+    border-radius: 6px;
+    animation: perfPulse 1.5s infinite ease-in-out;
+}
+
+.skeleton-title {
+    width: 150px;
+    height: 18px;
+    margin-bottom: 6px;
+}
+
+.skeleton-subtitle {
+    width: 210px;
+    height: 12px;
+}
+
+.skeleton-badge {
+    width: 90px;
+    height: 26px;
+    border-radius: 9999px;
+    background: #E2E8F0;
+    animation: perfPulse 1.5s infinite ease-in-out;
+}
+
+.skeleton-metric-label {
+    width: 140px;
+    height: 14px;
+}
+
+.skeleton-badge-sm {
+    width: 80px;
+    height: 20px;
+    border-radius: 9999px;
+    background: #E2E8F0;
+    animation: perfPulse 1.5s infinite ease-in-out;
+}
+
+.skeleton-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 9999px;
+    background: #E2E8F0;
+    animation: perfPulse 1.5s infinite ease-in-out;
+}
+
+.skeleton-footer-sm {
+    width: 100px;
+    height: 12px;
+}
+
+@keyframes perfPulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.45;
+    }
+}
+
+:root.dark .perf-summary-card {
+    background: #161616;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+:root.dark .perf-icon-box {
+    color: #0D0D0D;
+}
+
+:root.dark .perf-summary-title,
+:root.dark .perf-metric-title,
+:root.dark .perf-footer-right,
+:root.dark .perf-empty-title {
+    color: #F2F2F2;
+}
+
+:root.dark .perf-summary-subtitle,
+:root.dark .perf-metric-footer,
+:root.dark .perf-footer-left,
+:root.dark .perf-empty-desc {
+    color: #A3A3A3;
+}
+
+:root.dark .perf-cycle-badge,
+:root.dark .perf-badge-pill.gray,
+:root.dark .perf-progress-track {
+    background: #212121;
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #D4D4D4;
+}
+
+:root.dark .perf-badge-pill.amber {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+    border-color: rgba(245, 158, 11, 0.3);
+}
+
+:root.dark .perf-badge-pill.red {
+    background: rgba(239, 68, 68, 0.18);
+    color: #f87171;
+    border-color: rgba(248, 113, 113, 0.3);
+}
+
+:root.dark .perf-badge-pill.green {
+    background: rgba(16, 185, 129, 0.18);
+    color: #34d399;
+    border-color: rgba(52, 211, 153, 0.3);
+}
+
+:root.dark .perf-footer-right.highlight {
+    color: #34d399;
+}
+
+:root.dark .perf-empty-state {
+    background: #0D0D0D;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+:root.dark .skeleton-box,
+:root.dark .skeleton-line,
+:root.dark .skeleton-badge,
+:root.dark .skeleton-badge-sm,
+:root.dark .skeleton-track {
+    background: #282828;
+}

@@ -2,6 +2,50 @@
 
 export const pageInfo = {
     // Shared / Common Pages
+    tasks: {
+        admin: {
+            title: "Daily Task Scheduler",
+            content: (
+                <div className="space-y-4">
+                    <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-r-lg">
+                        <h3 className="font-bold text-yellow-900 mb-2">✉️ Task Dispatch Console</h3>
+                        <p className="text-gray-700">
+                            Schedule and dispatch daily directives to employees using an executive email format.
+                        </p>
+                    </div>
+                    <div className="space-y-3">
+                        <h3 className="font-bold text-gray-900 text-lg">💡 How to Schedule</h3>
+                        <ul className="list-disc list-inside space-y-1 text-sm text-gray-700">
+                            <li>Click "Schedule New Task" to open the Email Memo Composer.</li>
+                            <li>Select the target employee, specify priority, due time, and briefing instructions.</li>
+                            <li>Track live progress from Pending to In Progress to Completed.</li>
+                        </ul>
+                    </div>
+                </div>
+            )
+        },
+        employee: {
+            title: "My Daily Tasks",
+            content: (
+                <div className="space-y-4">
+                    <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-r-lg">
+                        <h3 className="font-bold text-yellow-900 mb-2">📋 Daily Work Directives</h3>
+                        <p className="text-gray-700">
+                            View official directives dispatched by management, start tasks, and submit completion notes.
+                        </p>
+                    </div>
+                    <div className="space-y-3">
+                        <h3 className="font-bold text-gray-900 text-lg">✨ Workflow</h3>
+                        <ul className="list-disc list-inside space-y-1 text-sm text-gray-700">
+                            <li>Click on any task card to read the complete executive email memo.</li>
+                            <li>Click "Start Task" to update your status to In Progress.</li>
+                            <li>Upon finishing deliverables, click "Mark Completed" and attach completion remarks.</li>
+                        </ul>
+                    </div>
+                </div>
+            )
+        },
+    },
     dashboard: {
         admin: {
             title: "Admin Dashboard",
@@ -133,6 +177,7 @@ export const pageInfo = {
             )
         }
     },
+
 
     chat: {
         admin: {
@@ -266,7 +311,7 @@ export const pageInfo = {
 
     adminScanner: {
         admin: {
-            title: "Attendance Scanner Console",
+            title: "Attendance Scanner",
             content: (
                 <div className="space-y-4">
                     <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-r-lg">
@@ -277,13 +322,29 @@ export const pageInfo = {
                     </div>
                     <div className="space-y-2 text-sm text-gray-700">
                         <p><strong>Checking In:</strong> The first scan of the day registers the arrival time and sets status to Present.</p>
-                        <p><strong>Checking Out:</strong> The second scan registers the departure, calculating working hours, overtime, and break times.</p>
-                        <p><strong>Scanner Focus:</strong> The scan input is locked to auto-focus, permitting rapid scans without mouse clicks.</p>
+                        <p><strong>Checking Out:</strong> The second scan registers the departure (or auto check-out runs at 6:00 PM).</p>
+                        <p><strong>Manual Attendance:</strong> Mark, verify, or audit daily employee attendance cleanly in one place.</p>
                     </div>
                 </div>
             )
         },
-        employee: null
+        employee: {
+            title: "Attendance",
+            content: (
+                <div className="space-y-4">
+                    <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-r-lg">
+                        <h3 className="font-bold text-yellow-900 mb-2">📷 Daily Attendance</h3>
+                        <p className="text-gray-700">
+                            Scan your ID barcode/QR, use GPS check-in, or mark your attendance below.
+                        </p>
+                    </div>
+                    <div className="space-y-2 text-sm text-gray-700">
+                        <p><strong>First Check-In:</strong> Logs your arrival time cleanly (one entry per calendar day).</p>
+                        <p><strong>Auto Check-Out:</strong> Daytime shifts automatically close at 6:00 PM if not checked out earlier.</p>
+                    </div>
+                </div>
+            )
+        }
     },
 
     profile: {
@@ -308,6 +369,161 @@ export const pageInfo = {
                         <h3 className="font-bold text-yellow-900 mb-2">👤 Personal Profile</h3>
                         <p className="text-gray-700">
                             View and edit your personal information, contact details, and upload your profile picture.
+                        </p>
+                    </div>
+                </div>
+            )
+        }
+    },
+
+    expenses: {
+        admin: {
+            title: "Reimbursement Review",
+            content: (
+                <div className="space-y-4">
+                    <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-r-lg">
+                        <h3 className="font-bold text-yellow-900 mb-2">💳 Staff Reimbursements</h3>
+                        <p className="text-gray-700">
+                            Verify staff out-of-pocket expenses, inspect attached receipts, approve valid requests, or settle disbursed payments.
+                        </p>
+                    </div>
+                    <div className="space-y-2 text-sm text-gray-700">
+                        <p><strong>Approve:</strong> Acknowledges the expense is valid under company policy.</p>
+                        <p><strong>Settle:</strong> Confirms the amount has been reimbursed to the employee via bank or cash.</p>
+                        <p><strong>Reject:</strong> Requires an explanatory reason so the employee knows why it was declined.</p>
+                    </div>
+                </div>
+            )
+        },
+        employee: {
+            title: "Expense Reimbursements",
+            content: (
+                <div className="space-y-4">
+                    <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-r-lg">
+                        <h3 className="font-bold text-yellow-900 mb-2">🧾 How to Claim Expenses</h3>
+                        <p className="text-gray-700">
+                            Claim back money spent from your pocket for official company business.
+                        </p>
+                    </div>
+                    <div className="space-y-3 text-sm text-gray-700">
+                        <div className="bg-blue-50 p-3 rounded-lg">
+                            <h4 className="font-semibold text-blue-900 mb-1">📸 Attach Clear Bills</h4>
+                            <p className="text-xs">Take a sharp photo of the food receipt, fuel bill, or ticket to expedite approval.</p>
+                        </div>
+                        <div className="bg-amber-50 p-3 rounded-lg">
+                            <h4 className="font-semibold text-amber-900 mb-1">⏳ Status Workflow</h4>
+                            <p className="text-xs">Pending (Under review) ➔ Approved ➔ Settled (Paid to your account).</p>
+                        </div>
+                        <div className="bg-purple-50 p-3 rounded-lg">
+                            <h4 className="font-semibold text-purple-900 mb-1">✏️ Edit / Delete Policy</h4>
+                            <p className="text-xs">You can edit or delete a claim only while it is in "Pending" status.</p>
+                        </div>
+                    </div>
+                </div>
+            )
+        }
+    },
+
+    adminExpenses: {
+        admin: {
+            title: "Master Expense & Accounts Console",
+            content: (
+                <div className="space-y-4">
+                    <div className="bg-indigo-50 border-l-4 border-indigo-500 p-4 rounded-r-lg">
+                        <h3 className="font-bold text-indigo-900 mb-2">🏢 Master Expense Management</h3>
+                        <p className="text-gray-700">
+                            Complete financial control over staff reimbursements, direct company overheads, and audit reports.
+                        </p>
+                    </div>
+                    <div className="space-y-2 text-sm text-gray-700">
+                        <p><strong>Tab 1 (Approvals):</strong> Review staff claims, zoom into bill photos, approve or reject with reasons, and mark as settled.</p>
+                        <p><strong>Tab 2 (Direct Expenses):</strong> Log company bills (Rent, EB, Wi-Fi, pantry supplies, vendor payouts).</p>
+                        <p><strong>Tab 3 (Analytics):</strong> Interactive Recharts visual breakdown of monthly spending trends and category percentages.</p>
+                        <p><strong>Tab 4 (Export):</strong> One-click download of Excel spreadsheets (.xlsx) or formatted PDF vouchers (.pdf).</p>
+                    </div>
+                </div>
+            )
+        },
+        employee: null
+    },
+    adminBroadcast: {
+        admin: {
+            title: "Announcement Center",
+            content: (
+                <div className="space-y-4">
+                    <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg">
+                        <h3 className="font-bold text-amber-900 mb-2">📢 Announcement Center</h3>
+                        <p className="text-gray-700">
+                            Send instant company announcements and push alerts to all employees, specific teams (or separate messages per team), particular individuals, or admins.
+                        </p>
+                    </div>
+                </div>
+            )
+        },
+        employee: null
+    },
+    adminEmployeeProofs: {
+        admin: {
+            title: "Employees Proof",
+            content: (
+                <div className="space-y-4">
+                    <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg">
+                        <h3 className="font-bold text-amber-900 mb-2">🛡️ Employees Proof Vault</h3>
+                        <p className="text-gray-700">
+                            Browse all employee profiles, inspect their profile records, and upload, view, download, or delete verification documents.
+                        </p>
+                    </div>
+                    <div className="space-y-2 text-sm text-gray-700">
+                        <p><strong>Visit Any Profile:</strong> Click any employee card to view their full profile and proof documents.</p>
+                        <p><strong>Upload & Manage:</strong> Both employees (own profile) and admins (any profile) can upload proofs, while only Admins can delete documents.</p>
+                    </div>
+                </div>
+            )
+        },
+        employee: null
+    },
+    adminPoints: {
+        admin: {
+            title: "Discipline Points Manager",
+            content: (
+                <div className="space-y-4">
+                    <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg">
+                        <h3 className="font-bold text-amber-900 mb-2">🏆 Monthly 100-Point System</h3>
+                        <p className="text-gray-700">
+                            Every Employee and Admin resets to 100 discipline points each month. Deductions are applied manually per condition with instant alert notifications.
+                        </p>
+                    </div>
+                    <div className="space-y-2 text-sm text-gray-700">
+                        <p><strong>Authority Rules:</strong> Admins can manage Staff points; only the CEO can decrease or revert Administrator points.</p>
+                        <p><strong>Deduction Rules:</strong> ID Card (-2), Lack of Everyday Work (-3), Uninformed Leave (-5), Extra Informed Leave beyond 2 free days/month (-1/day), Unobey Order (-1).</p>
+                    </div>
+                </div>
+            )
+        },
+        employee: null
+    },
+    pointsHistory: {
+        admin: {
+            title: "Points History",
+            content: (
+                <div className="space-y-4">
+                    <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg">
+                        <h3 className="font-bold text-amber-900 mb-2">📜 Monthly Points History</h3>
+                        <p className="text-gray-700">
+                            Review monthly discipline score rule breakdowns and individual deduction entries by month.
+                        </p>
+                    </div>
+                </div>
+            )
+        },
+        employee: {
+            title: "Points History",
+            content: (
+                <div className="space-y-4">
+                    <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg">
+                        <h3 className="font-bold text-amber-900 mb-2">📜 Monthly Points History</h3>
+                        <p className="text-gray-700">
+                            Review your monthly discipline score breakdown and deduction log across months.
                         </p>
                     </div>
                 </div>

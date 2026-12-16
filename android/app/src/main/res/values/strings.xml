@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Xoffice</string>
     <string name="title_activity_main">Xoffice</string>
-    <string name="package_name">com.xpool.office</string>
-    <string name="custom_url_scheme">com.xpool.office</string>
+    <string name="package_name">com.xpool.xoffice</string>
+    <string name="custom_url_scheme">com.xpool.xoffice</string>
 </resources>

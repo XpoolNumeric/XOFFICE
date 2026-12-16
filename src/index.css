@@ -12,6 +12,10 @@
   --muted-foreground: #6b7280;
   --border: #e2e8f0;
   --input: #e2e8f0;
+  --input-bg: #f8fafc;
+  --danger: #ef4444;
+  --success: #16a34a;
+  --warning: #d97706;
   --ring: #FFC107;
   --radius: 0.75rem;
   --card: #ffffff;
@@ -22,21 +26,58 @@
   --shadow-glow: 0 0 20px rgba(255, 193, 7, 0.15);
   --font-sans: 'Outfit', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
+  --surface-elevated: #ffffff;
+  --surface-subtle: #f8fafc;
+  --border-subtle: rgba(15, 23, 42, 0.08);
   color-scheme: light;
 }
 
+:root.dark {
+  --primary: #F59E0B;
+  --primary-hover: #D97706;
+  --primary-foreground: #000000;
+  --secondary: #212121;
+  --secondary-foreground: #F5F5F5;
+  --background: #000000;
+  --foreground: #F5F5F5;
+  --muted: #1E1E1E;
+  --muted-foreground: #A3A3A3;
+  --border: rgba(255, 255, 255, 0.11);
+  --input: rgba(255, 255, 255, 0.16);
+  --input-bg: #1A1A1A;
+  --danger: #f87171;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --ring: #F59E0B;
+  --card: #161616;
+  --card-rgb: 22, 22, 22;
+  --surface-elevated: #212121;
+  --surface-subtle: #0D0D0D;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.45);
+  --shadow: 0 4px 12px -1px rgba(0, 0, 0, 0.55), 0 2px 4px -2px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 28px -4px rgba(0, 0, 0, 0.7), 0 4px 8px -2px rgba(0, 0, 0, 0.45);
+  --shadow-glow: 0 0 24px rgba(245, 158, 11, 0.16);
+  color-scheme: dark;
+}
 
 
-* {
+
+
+
+*, input, button, select, textarea {
   box-sizing: border-box;
 }
 
-body {
+body, input, button, select, textarea {
   margin: 0;
-  font-family: var(--font-sans);
-  background: var(--background);
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color: var(--foreground);
   -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background: var(--background);
   min-height: 100vh;
   transition: background-color 0.3s ease, color 0.3s ease;
 }
@@ -69,6 +110,8 @@ body,
   border-color: rgba(255, 255, 255, 0.7) !important;
   box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.06), inset 0 1px 1px 0 rgba(255, 255, 255, 0.4);
 }
+
+
 
 
 
@@ -290,6 +333,7 @@ body,
 
 .h-screen {
   height: 100vh;
+  height: 100dvh;
 }
 
 .h-full {
@@ -824,6 +868,12 @@ body,
   display: none;
 }
 
+@media (min-width: 640px) {
+  .sm\:p-4 {
+    padding: 1rem;
+  }
+}
+
 @media (min-width: 768px) {
   .md\:block {
     display: block;
@@ -843,6 +893,23 @@ body,
 
   .md\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .md\:p-6 {
+    padding: 1.5rem;
+  }
+
+  .md\:px-6 {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+
+  .md\:pt-7 {
+    padding-top: 1.75rem;
+  }
+
+  .md\:pb-6 {
+    padding-bottom: 1.5rem;
   }
 
   .md\:text-7xl {
@@ -871,6 +938,127 @@ body,
 @media (min-width: 1024px) {
   .lg\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lg\:p-8 {
+    padding: 2rem;
+  }
+}
+
+/* ============================================================
+   CENTRALIZED RESPONSIVE DESIGN SYSTEM TOKENS & UTILITIES
+   Breakpoints:
+   - Small phone:   320px - 479px
+   - Large phone:   480px - 659px
+   - Foldable dual: 660px - 767px (expanded foldable portrait)
+   - Tablet:        768px - 1023px
+   - Large tablet:  1024px - 1279px
+   - Desktop:       1280px+
+   ============================================================ */
+:root {
+  --bp-xs: 320px;
+  --bp-sm: 480px;
+  --bp-fold: 660px;
+  --bp-md: 768px;
+  --bp-lg: 1024px;
+  --bp-xl: 1280px;
+
+  /* Fluid accessible type scale (rem-based to honor OS font scaling) */
+  --text-fluid-xs: clamp(0.6875rem, 0.65rem + 0.15vw, 0.75rem);
+  --text-fluid-sm: clamp(0.75rem, 0.72rem + 0.18vw, 0.875rem);
+  --text-fluid-base: clamp(0.875rem, 0.84rem + 0.18vw, 1rem);
+  --text-fluid-lg: clamp(1rem, 0.94rem + 0.35vw, 1.25rem);
+  --text-fluid-xl: clamp(1.25rem, 1.1rem + 0.65vw, 1.75rem);
+  --text-fluid-hero: clamp(1.5rem, 1.25rem + 1.2vw, 2.25rem);
+
+  /* Fluid spacing & layout tokens */
+  --space-page-x: clamp(0.75rem, 2.5vw, 2rem);
+  --space-page-y: clamp(0.75rem, 2vw, 1.5rem);
+  --space-card-pad: clamp(0.9rem, 2vw, 1.5rem);
+  --touch-target-min: 44px;
+  --container-max-width: 1400px;
+  --fold-hinge-gap: 1.25rem;
+}
+
+html {
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+.max-w-\[1600px\] {
+  max-width: min(100%, 1600px);
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+.min-h-0 {
+  min-height: 0;
+}
+
+.shrink-0 {
+  flex-shrink: 0;
+}
+
+/* Global accessible keyboard focus visibility */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Responsive media & SVG safety */
+img,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* Responsive table scroll containment */
+.table-responsive-wrapper {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Touch hit-area helper for compact icon buttons on touch screens */
+@media (pointer: coarse) {
+  .touch-target-hit {
+    position: relative;
+  }
+
+  .touch-target-hit::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+}
+
+/* Foldable Dual-Screen Viewport Segment Support (Spanning Horizontal) */
+@media (horizontal-viewport-segments: 2) {
+  :root {
+    --fold-hinge-gap: max(16px, env(viewport-segment-left 1 0, 0px) - env(viewport-segment-right 0 0, 0px));
+  }
+}
+
+/* Modal viewport safety in short screens & orientation changes */
+@media (max-height: 540px) and (orientation: landscape) {
+  .modal-sheet {
+    max-height: calc(100dvh - 1.5rem) !important;
+    overflow-y: auto;
   }
 }
 
@@ -1366,4 +1554,247 @@ body,
   to {
     stroke-dashoffset: 0;
   }
+}
+
+/* Global Recharts Focus Outline Reset - prevents black click outlines */
+.recharts-wrapper,
+.recharts-wrapper:focus,
+.recharts-wrapper *:focus,
+.recharts-surface,
+.recharts-surface:focus,
+.recharts-surface *:focus,
+.recharts-layer,
+.recharts-layer:focus,
+.recharts-layer *:focus,
+.recharts-bar-rectangle:focus,
+.recharts-bar-rectangles:focus,
+.recharts-bar-rectangles *:focus,
+.recharts-bar:focus,
+svg.recharts-surface,
+svg.recharts-surface:focus,
+svg.recharts-surface *:focus,
+svg:focus,
+svg *:focus {
+  outline: none !important;
+  outline-width: 0 !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+/* ==========================================================
+   UNIVERSAL MOBILE-FIRST RESPONSIVE UTILITIES & RESETS
+   ========================================================== */
+
+/* Universal Responsive Table Wrapper */
+.table-responsive-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  position: relative;
+  scrollbar-width: thin;
+}
+
+/* Universal Media Sizing */
+img, video, canvas, svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Universal Profile Avatar Sizing Protection - Eliminates side lines or aspect shrinking */
+.user-avatar img,
+.user-avatar-img,
+.prof-avatar-img,
+.prof-edit-avatar-img,
+.wa-user-avatar-badge img,
+.wa-header-avatar-img,
+.wa-conv-avatar-img,
+.avatar-initial img,
+.leave-user-avatar img {
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 100% !important;
+  min-height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  border-radius: 50% !important;
+  display: block !important;
+}
+
+/* Word break and text wrapping protection */
+.text-wrap-safe {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Mobile Touch & Form Usability */
+@media (max-width: 768px) {
+  /* Prevent iOS zoom on input focus when font size is under 16px */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="date"],
+  input[type="search"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Safe tap target padding */
+  button, a {
+    touch-action: manipulation;
+  }
+
+  /* Universal modal viewport responsiveness */
+  .modal-sheet,
+  .verification-card,
+  .dialog-content {
+    width: 94vw !important;
+    max-width: 94vw !important;
+    max-height: 90vh !important;
+    overflow-y: auto !important;
+    border-radius: 18px !important;
+    margin: auto !important;
+  }
+}
+
+/* ==========================================================
+   GLOBAL DARK MODE OVERRIDES & ACCESSIBLE CONTRAST SYSTEM
+   ========================================================== */
+:root.dark body {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+:root.dark :focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+:root.dark .glass-card {
+  background: rgba(22, 22, 22, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+:root.dark .glass-card:hover {
+  background: rgba(30, 30, 30, 0.96) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+:root.dark .bg-white {
+  background-color: var(--card) !important;
+}
+
+:root.dark .bg-gray-50 {
+  background-color: #0D0D0D !important;
+}
+
+:root.dark .bg-gray-100 {
+  background-color: #1A1A1A !important;
+}
+
+:root.dark .bg-gray-200 {
+  background-color: #262626 !important;
+}
+
+:root.dark .bg-yellow-100 {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+}
+
+:root.dark .bg-green-50 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+
+:root.dark .bg-blue-50 {
+  background-color: rgba(59, 130, 246, 0.14) !important;
+}
+
+:root.dark .bg-purple-50 {
+  background-color: rgba(168, 85, 247, 0.14) !important;
+}
+
+:root.dark .bg-white\/50 {
+  background-color: rgba(22, 22, 22, 0.72) !important;
+}
+
+:root.dark .text-gray-900,
+:root.dark .text-gray-800,
+:root.dark .text-black {
+  color: #f5f5f5 !important;
+}
+
+:root.dark .text-gray-600 {
+  color: #d4d4d4 !important;
+}
+
+:root.dark .text-gray-500 {
+  color: #a3a3a3 !important;
+}
+
+:root.dark .text-gray-400 {
+  color: #a3a3a3 !important;
+}
+
+:root.dark .text-blue-600 {
+  color: #60a5fa !important;
+}
+
+:root.dark .text-yellow-600 {
+  color: #fbbf24 !important;
+}
+
+:root.dark .text-green-700 {
+  color: #34d399 !important;
+}
+
+:root.dark .border-gray-100,
+:root.dark .border-gray-200,
+:root.dark .border-white {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+:root.dark .border-green-200 {
+  border-color: rgba(52, 211, 153, 0.28) !important;
+}
+
+:root.dark .custom-toast-backdrop {
+  background: rgba(0, 0, 0, 0.72);
+}
+
+:root.dark .custom-toast-card {
+  background: rgba(23, 23, 23, 0.96) !important;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+:root.dark .custom-toast-message {
+  color: #f5f5f5;
+}
+
+:root.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+:root.dark select,
+:root.dark textarea {
+  color-scheme: dark;
+}
+
+:root.dark ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+:root.dark ::-webkit-scrollbar-track {
+  background: #000000;
+}
+
+:root.dark ::-webkit-scrollbar-thumb {
+  background: #2e2e2e;
+  border-radius: 999px;
+}
+
+:root.dark ::-webkit-scrollbar-thumb:hover {
+  background: #444444;
 }

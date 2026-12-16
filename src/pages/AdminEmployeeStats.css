@@ -394,3 +394,68 @@
   color: var(--muted-foreground);
   font-weight: 500;
 }
+
+/* Employee Skills Strip inside Admin Stats */
+.stats-skills-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.stats-skills-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.stats-skills-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.stats-skills-manage-link {
+  background: transparent;
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  color: #6366f1;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.stats-skills-manage-link:hover {
+  background: rgba(99, 102, 241, 0.1);
+}
+
+.stats-skills-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.stats-skill-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
+
+.stats-skills-empty {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+}

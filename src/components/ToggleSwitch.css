@@ -1,0 +1,187 @@
+/* ==============================================================
+   NOTIFICATION STYLE ON/OFF TOGGLE SWITCH
+   ============================================================== */
+
+.toggle-switch-wrapper {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    user-select: none;
+    vertical-align: middle;
+}
+
+.toggle-switch-wrapper.disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Button Track */
+.toggle-switch-track {
+    position: relative;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    border-radius: 9999px;
+    padding: 0;
+    transition: background-color 0.28s cubic-bezier(0.4, 0, 0.2, 1), 
+                box-shadow 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+                transform 0.15s ease;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.toggle-switch-track:hover:not(:disabled) {
+    transform: scale(1.03);
+}
+
+.toggle-switch-track:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.toggle-switch-track:focus-visible {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35), inset 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Sizes */
+/* Default / Medium */
+.toggle-switch-wrapper.size-md .toggle-switch-track {
+    width: 48px;
+    height: 26px;
+}
+
+.toggle-switch-wrapper.size-md .toggle-switch-thumb {
+    width: 20px;
+    height: 20px;
+    top: 3px;
+    left: 3px;
+}
+
+.toggle-switch-wrapper.size-md .toggle-switch-track.is-active .toggle-switch-thumb {
+    transform: translateX(22px);
+}
+
+/* Small */
+.toggle-switch-wrapper.size-sm .toggle-switch-track {
+    width: 38px;
+    height: 22px;
+}
+
+.toggle-switch-wrapper.size-sm .toggle-switch-thumb {
+    width: 16px;
+    height: 16px;
+    top: 3px;
+    left: 3px;
+}
+
+.toggle-switch-wrapper.size-sm .toggle-switch-track.is-active .toggle-switch-thumb {
+    transform: translateX(16px);
+}
+
+/* Large */
+.toggle-switch-wrapper.size-lg .toggle-switch-track {
+    width: 58px;
+    height: 32px;
+}
+
+.toggle-switch-wrapper.size-lg .toggle-switch-thumb {
+    width: 24px;
+    height: 24px;
+    top: 4px;
+    left: 4px;
+}
+
+.toggle-switch-wrapper.size-lg .toggle-switch-track.is-active .toggle-switch-thumb {
+    transform: translateX(26px);
+}
+
+/* Thumb (Sliding Circle) */
+.toggle-switch-thumb {
+    position: absolute;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.1);
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+                background-color 0.2s ease,
+                box-shadow 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.toggle-thumb-inner {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: transparent;
+    transition: background-color 0.2s ease;
+}
+
+/* OFF / Inactive State */
+.toggle-switch-track.is-inactive {
+    background-color: #cbd5e1;
+}
+
+.toggle-switch-track.is-inactive:hover:not(:disabled) {
+    background-color: #94a3b8;
+}
+
+/* ON / Active State — Color Themes */
+/* Amber / Gold (Matches XOFFICE brand) */
+.toggle-switch-track.color-amber.is-active {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
+}
+
+.toggle-switch-track.color-amber.is-active .toggle-thumb-inner {
+    background: #d97706;
+}
+
+/* Emerald (Green for access active) */
+.toggle-switch-track.color-emerald.is-active {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35);
+}
+
+.toggle-switch-track.color-emerald.is-active .toggle-thumb-inner {
+    background: #059669;
+}
+
+/* Blue */
+.toggle-switch-track.color-blue.is-active {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    box-shadow: 0 2px 10px rgba(59, 130, 246, 0.35);
+}
+
+/* Status Label Text */
+.toggle-status-label {
+    font-size: 0.775rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    min-width: 44px;
+    transition: color 0.2s ease;
+}
+
+.toggle-status-label.label-active {
+    color: #059669;
+}
+
+.toggle-status-label.label-inactive {
+    color: #64748b;
+}
+
+:root.dark .toggle-switch-track.is-inactive {
+    background-color: #363636;
+}
+
+:root.dark .toggle-switch-track.is-inactive:hover:not(:disabled) {
+    background-color: #525252;
+}
+
+:root.dark .toggle-status-label.label-active {
+    color: #34d399;
+}
+
+:root.dark .toggle-status-label.label-inactive {
+    color: #A3A3A3;
+}

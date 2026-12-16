@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import Layout from '../components/Layout';
+import LiveClock from '../components/LiveClock';
+import { canManageEmployeePoints } from '../services/pointsService';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { supabase } from '../lib/supabase';
 import { 
     BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area
@@ -10,9 +13,12 @@ import {
     CheckCircle2, AlertTriangle, XCircle, Volume2, VolumeX, 
     Download, RefreshCw, AlertCircle, FileText, 
     Printer, Maximize2, Minimize2, Check, UserCheck, ShieldAlert, Award, Star, SearchCode,
-    FlipHorizontal
+    FlipHorizontal, Timer, ChevronDown, ScanLine
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { autoCheckoutExpiredAttendance, resolveRecordWithSixPmAutoCheckout } from '../services/autoCheckoutService';
+import { calculateCheckInLateStatus, resolveRecordPunctuality } from '../utils/attendancePolicy';
+import { formatExcelSafeCsvDate } from '../utils/formatTime';
 import './AdminAttendanceScanner.css';
 
 // Timezone-safe local date string helper (YYYY-MM-DD)
@@ -24,28 +30,28 @@ const getLocalDateString = (date = new Date()) => {
 
 export default function AdminAttendanceScanner() {
     const { user } = useAuth();
+    const { showToast } = useToast();
     const navigate = useNavigate();
     
     // Auth Guard
     useEffect(() => {
         if (user && user.role !== 'admin') {
-            alert('Access Denied: Only administrators can access this page.');
+            showToast('Access Denied: Only administrators can access this page.', 'error');
             navigate('/');
         }
-    }, [user, navigate]);
-
-    // Live Clock State
-    const [currentTime, setCurrentTime] = useState(new Date());
-    useEffect(() => {
-        const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-        return () => clearInterval(timer);
-    }, []);
+    }, [user, navigate, showToast]);
 
     // Core States
     const [scannedId, setScannedId] = useState('');
     const [activeScan, setActiveScan] = useState(null); // { type: 'success-in' | 'success-out' | 'warning' | 'error', message: string, employee: object, record: object }
     const [recentScans, setRecentScans] = useState([]);
     const [employeesList, setEmployeesList] = useState([]);
+
+    const openNoIdCardPage = (targetEmp) => {
+        if (!targetEmp?.id) return;
+        setConfirmedScan(null);
+        navigate(`/admin/points/deduct/${targetEmp.id}?rule=ID_CARD`);
+    };
     const [leavesCount, setLeavesCount] = useState(0);
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);
@@ -62,16 +68,19 @@ export default function AdminAttendanceScanner() {
         return saved ? JSON.parse(saved) : false;
     });
 
-    const [simulationEnabled, setSimulationEnabled] = useState(false);
-    const simulationEnabledRef = useRef(false);
-
     useEffect(() => {
         localStorage.setItem('scanner_camera_mirrored', JSON.stringify(isMirrored));
     }, [isMirrored]);
 
+    const [confirmedScan, setConfirmedScan] = useState(null);
+
     useEffect(() => {
-        simulationEnabledRef.current = simulationEnabled;
-    }, [simulationEnabled]);
+        if (!confirmedScan) return;
+        const timer = setTimeout(() => {
+            setConfirmedScan(null);
+        }, 5000);
+        return () => clearTimeout(timer);
+    }, [confirmedScan]);
 
     // Manual Search & Filters
     const [searchQuery, setSearchQuery] = useState('');
@@ -144,7 +153,7 @@ export default function AdminAttendanceScanner() {
         container.style.top = '0';
         container.style.left = '0';
         container.style.width = '100vw';
-        container.style.height = '100vh';
+        container.style.height = '100dvh';
         container.style.pointerEvents = 'none';
         container.style.zIndex = '99999';
         document.body.appendChild(container);
@@ -229,9 +238,11 @@ export default function AdminAttendanceScanner() {
     useEffect(() => {
         fetchDashboardData();
         
-        // Auto-refresh summary data every 60s
+        // Auto-refresh summary data every 60s when tab is active
         const refreshTimer = setInterval(() => {
-            fetchDashboardData(false);
+            if (typeof document === 'undefined' || !document.hidden) {
+                fetchDashboardData(false);
+            }
         }, 60000);
 
         return () => clearInterval(refreshTimer);
@@ -239,15 +250,22 @@ export default function AdminAttendanceScanner() {
 
     // Standby camera auto-activation
     useEffect(() => {
-        if (employeesList.length > 0) {
+        if (employeesList.length > 0 && !cameraActive) {
             startCameraStandby();
         }
-        return () => stopCamera();
     }, [employeesList]);
+
+    // Unmount cleanup: ensure all camera tracks are terminated
+    useEffect(() => {
+        return () => {
+            stopCamera();
+        };
+    }, []);
 
     const fetchDashboardData = async (showLoading = true) => {
         if (showLoading) setLoading(true);
         try {
+            await autoCheckoutExpiredAttendance({ isAdmin: true, employeeId: user?.id });
             const todayStr = getLocalDateString();
             
             // 1. Fetch Employees
@@ -296,7 +314,7 @@ export default function AdminAttendanceScanner() {
 
             const { data: scans, error: scanErr } = await query.order('created_at', { ascending: false });
             if (scanErr) throw scanErr;
-            setRecentScans(scans || []);
+            setRecentScans((scans || []).map((s) => resolveRecordWithSixPmAutoCheckout(s)));
 
         } catch (error) {
             console.error('Error fetching scanner data:', error);
@@ -348,20 +366,6 @@ export default function AdminAttendanceScanner() {
             setCameraActive(true);
             setCameraError(null);
             playSound('ready');
-            
-            // Clear any existing simulation interval
-            if (cameraIntervalRef.current) {
-                clearInterval(cameraIntervalRef.current);
-            }
-            
-            // Simulation check: every 12 seconds, simulate scanning a random employee if active, enabled, and idle
-            cameraIntervalRef.current = setInterval(() => {
-                if (simulationEnabledRef.current && employeesList.length > 0 && !showSearchModal && !historyPopupEmployee) {
-                    const randEmp = employeesList[Math.floor(Math.random() * employeesList.length)];
-                    handleProcessScan(randEmp.employee_id);
-                }
-            }, 12000);
-
         } catch (err) {
             console.warn('Camera standby access error:', err);
             setCameraActive(false);
@@ -449,11 +453,13 @@ export default function AdminAttendanceScanner() {
                     message: `Employee ID "${lookupCode}" was not found in the system.`,
                     employee: { name: 'Unknown User', employee_id: lookupCode }
                 });
+                showToast(`Employee ID "${lookupCode}" was not found`, 'error');
                 setActionLoading(false);
                 return;
             }
 
-            // 2. Fetch today's record
+            // 2. Fetch today's record (after closing any overdue sessions)
+            await autoCheckoutExpiredAttendance({ isAdmin: true, employeeId: employee.id });
             const todayStr = getLocalDateString();
             const { data: existing, error: existErr } = await supabase
                 .from('attendance')
@@ -476,6 +482,7 @@ export default function AdminAttendanceScanner() {
                     employee,
                     record: existing
                 });
+                showToast(`${employee.name} is already checked out today`, 'warning');
             }
             // SECOND SCAN: Register Check-Out
             else if (existing) {
@@ -499,10 +506,12 @@ export default function AdminAttendanceScanner() {
                 }
 
                 // Update row in DB
+                const outIso = timeNow.toISOString();
                 const { data: updatedRecord, error: updateErr } = await supabase
                     .from('attendance')
                     .update({
-                        check_out_time: timeNow.toISOString(),
+                        check_out: outIso,
+                        check_out_time: outIso,
                         total_hours: parseFloat(workingHours.toFixed(2)),
                         break_hours: breakHours,
                         overtime: parseFloat(overtime.toFixed(2)),
@@ -522,6 +531,12 @@ export default function AdminAttendanceScanner() {
                     employee,
                     record: updatedRecord
                 });
+                setConfirmedScan({
+                    employee,
+                    record: updatedRecord,
+                    type: 'check-out'
+                });
+                showToast(`Check-out confirmed for ${employee.name}`, 'info');
 
                 // Audit log scan activity
                 await logScanActivity(employee, 'Check-Out', updatedRecord.id);
@@ -529,19 +544,8 @@ export default function AdminAttendanceScanner() {
             }
             // FIRST SCAN: Register Check-In
             else {
-                // Grace check-in calculation: 09:00 AM standard start, 10 min grace -> 09:10 AM
-                const startLimit = new Date(timeNow);
-                startLimit.setHours(9, 0, 0, 0);
-                
-                let lateMinutes = 0;
-                let status = 'working';
-                
-                if (timeNow > startLimit) {
-                    lateMinutes = Math.floor((timeNow - startLimit) / 1000 / 60);
-                    if (lateMinutes > 10) {
-                        status = 'late';
-                    }
-                }
+                // 09:00 AM morning start, 09:00 AM - 09:30 AM on-time window (> 09:30 AM is Late)
+                const { lateMinutes, status } = calculateCheckInLateStatus(timeNow);
 
                 // Create row in DB
                 const { data: newRecord, error: insertErr } = await supabase
@@ -572,6 +576,12 @@ export default function AdminAttendanceScanner() {
                     employee,
                     record: newRecord
                 });
+                setConfirmedScan({
+                    employee,
+                    record: newRecord,
+                    type: 'check-in'
+                });
+                showToast(`Check-in confirmed for ${employee.name}`, 'success');
 
                 // Audit log scan activity
                 await logScanActivity(employee, 'Check-In', newRecord.id);
@@ -588,6 +598,7 @@ export default function AdminAttendanceScanner() {
                 message: err.message || 'An unexpected error occurred during database processing.',
                 employee: { name: 'Processing Error' }
             });
+            showToast(err.message || 'Error processing scan', 'error');
         } finally {
             setActionLoading(false);
             // Camera stream stays alive — no need to stop and restart it after each scan.
@@ -660,8 +671,12 @@ export default function AdminAttendanceScanner() {
         const checkedInCount = presentToday.filter(r => !r.check_out_time).length;
         const checkedOutCount = presentToday.filter(r => r.check_out_time).length;
         
-        const lateCount = presentToday.filter(r => r.late_minutes > 10 || r.status === 'late').length;
+        const lateCount = presentToday.filter(r => resolveRecordPunctuality(r).isLate).length;
         const absentCount = Math.max(0, totalEmps - presentCount - leavesCount);
+
+        const overtimeScans = recentScans.filter(r => r.date === todayLocal && (parseFloat(r.overtime || 0) > 0));
+        const overtimeCount = overtimeScans.length;
+        const overtimeHours = overtimeScans.reduce((sum, r) => sum + parseFloat(r.overtime || 0), 0).toFixed(1);
 
         const completedScans = recentScans.filter(r => r.check_out_time);
         const avgHours = completedScans.length > 0 
@@ -669,9 +684,12 @@ export default function AdminAttendanceScanner() {
             : '0.0';
 
         return {
+            totalEmps,
             presentCount,
             checkedInCount,
             checkedOutCount,
+            overtimeCount,
+            overtimeHours,
             lateCount,
             absentCount,
             avgHours
@@ -694,7 +712,7 @@ export default function AdminAttendanceScanner() {
 
         recentScans.forEach(scan => {
             if (daysMap[scan.date]) {
-                if (scan.status === 'late' || scan.late_minutes > 10) {
+                if (resolveRecordPunctuality(scan).isLate) {
                     daysMap[scan.date].Late += 1;
                 } else if (scan.status !== 'absent') {
                     daysMap[scan.date].Present += 1;
@@ -709,16 +727,18 @@ export default function AdminAttendanceScanner() {
     const handleExportCSV = () => {
         const headers = ['Employee ID,Name,Role,Date,Day,Check-In,Check-Out,Working Hours,Status,Method,Admin'];
         const rows = filteredScansList.map(r => 
-            `"${r.employees?.employee_id || ''}","${r.employees?.name || ''}","${r.employees?.job_role || ''}","${r.date || ''}","${r.day || ''}","${r.check_in_time ? new Date(r.check_in_time).toLocaleTimeString() : ''}","${r.check_out_time ? new Date(r.check_out_time).toLocaleTimeString() : ''}","${r.total_hours || '0.00'}","${r.status || ''}","${r.scan_method || ''}","${r.admin_name || ''}"`
+            `"${r.employees?.employee_id || ''}","${r.employees?.name || ''}","${r.employees?.job_role || ''}","${String(formatExcelSafeCsvDate(r.date || r.check_in_time)).replace(/"/g, '""')}","${r.day || ''}","${r.check_in_time ? new Date(r.check_in_time).toLocaleTimeString() : ''}","${r.check_out_time ? new Date(r.check_out_time).toLocaleTimeString() : ''}","${r.total_hours || '0.00'}","${r.status || ''}","${r.scan_method || ''}","${r.admin_name || ''}"`
         );
-        const csvContent = "data:text/csv;charset=utf-8," + [headers, ...rows].join("\n");
-        const encodedUri = encodeURI(csvContent);
+        const csvContent = '\uFEFF' + [headers, ...rows].join("\n");
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
-        link.setAttribute("href", encodedUri);
+        link.setAttribute("href", url);
         link.setAttribute("download", `Xpool_Attendance_${periodFilter}_export.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        URL.revokeObjectURL(url);
     };
 
     // Print window helper
@@ -735,9 +755,10 @@ export default function AdminAttendanceScanner() {
 
         let desc = 'On Time';
         let isLateVal = false;
+        const punctuality = resolveRecordPunctuality(record);
         
-        if (record.late_minutes > 10 || record.status === 'late') {
-            desc = `${record.late_minutes} Mins Late`;
+        if (punctuality.isLate) {
+            desc = `${punctuality.lateMinutes} Mins Late`;
             isLateVal = true;
         }
         
@@ -748,518 +769,513 @@ export default function AdminAttendanceScanner() {
         };
     };
 
+    // Helper data for Hub design
+    const currentDayName = useMemo(() => {
+        return new Date().toLocaleDateString('en-US', { weekday: 'short' });
+    }, []);
+
+    const todayDayStats = useMemo(() => {
+        return weeklyChartData.find(d => d.name === currentDayName) || { Late: 0, Present: 0 };
+    }, [weeklyChartData, currentDayName]);
+
+    const departmentsList = useMemo(() => {
+        const set = new Set();
+        employeesList.forEach(e => {
+            if (e.job_role) set.add(e.job_role);
+        });
+        return Array.from(set);
+    }, [employeesList]);
+
+    // Keyboard shortcut Alt+S to focus scanner input
+    useEffect(() => {
+        const handleKeyDownShortcut = (e) => {
+            if (e.altKey && (e.key === 's' || e.key === 'S')) {
+                e.preventDefault();
+                scannerInputRef.current?.focus();
+            }
+        };
+        window.addEventListener('keydown', handleKeyDownShortcut);
+        return () => window.removeEventListener('keydown', handleKeyDownShortcut);
+    }, []);
+
     return (
         <Layout>
-            <div className={`attendance-scanner-container ${isFullscreen ? 'fullscreen-mode' : ''}`}>
+            <div className={`hub-page-container ${isFullscreen ? 'fullscreen-mode' : ''}`}>
                 
-                {/* Header Section */}
-                <div className="scanner-header glass-card">
-                    <div className="header-left">
-                        <h1 className="page-title flex items-center gap-2">
-                            <span className="pulsing-radar-icon">
-                                <Scan className="h-6 w-6 text-yellow-500 animate-pulse" />
-                            </span>
-                            Attendance Scanner Hub
-                        </h1>
-                        <p className="subtitle">Real-time QR, Barcode & manual credential authentication console.</p>
+                {/* 1. ATTENDANCE SCANNER HUB HEADER CARD */}
+                <div className="hub-card hub-header-card">
+                    <div className="hub-header-top-row">
+                        <div className="hub-header-icon-box">
+                            <Scan size={26} className="text-slate-800" />
+                        </div>
+                        <div className="hub-header-text">
+                            <h2 className="hub-main-title">Attendance Scanner Hub</h2>
+                            <p className="hub-sub-title">Real-time QR, Barcode &amp; manual credential authentication console.</p>
+                        </div>
                     </div>
 
-                    {/* Clock Widget */}
-                    <div className="digital-clock-panel">
-                        <div className="clock-icon-shell">
-                            <Clock className="h-5 w-5 text-yellow-500" />
+                    <div className="hub-clock-card">
+                        <div className="hub-clock-icon-wrap">
+                            <Clock size={18} className="text-amber-600" />
                         </div>
-                        <div className="clock-digits-shell">
-                            <span className="live-clock">
-                                {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}
+                        <LiveClock variant="scanner" />
+                    </div>
+                </div>
+
+                {/* 2. SCANNER CONTROL DESK */}
+                <div className="hub-card hub-desk-card">
+                    <h3 className="hub-card-heading">Scanner Control Desk</h3>
+
+                    {/* Dark Viewfinder Box with yellow dashed target */}
+                    <div className="hub-viewfinder-box">
+                        <video 
+                            ref={videoRef} 
+                            autoPlay 
+                            muted 
+                            playsInline 
+                            className={`hub-camera-video ${isMirrored ? 'mirrored' : ''}`}
+                            style={{ display: cameraActive ? 'block' : 'none' }}
+                        />
+                        <div className="hub-viewfinder-dashed-frame"></div>
+                        
+                        <div 
+                            className="hub-standby-pill" 
+                            onClick={cameraActive ? stopCamera : startCameraStandby}
+                            title="Click to toggle camera"
+                        >
+                            <RefreshCw size={13} className={`text-slate-300 ${cameraActive ? 'animate-spin' : ''}`} />
+                            <div className="hub-standby-pill-text">
+                                <span className="hub-pill-bold">{cameraActive ? 'LIVE' : 'STANDBY'}</span>
+                                <span className="hub-pill-light">SCANNER ACTIVE</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Barcode/QR input field */}
+                    <form onSubmit={(e) => { e.preventDefault(); handleProcessScan(); }} className="hub-input-form">
+                        <div className="hub-input-wrapper">
+                            <Scan size={18} className="hub-input-left-icon text-slate-400" />
+                            <input
+                                ref={scannerInputRef}
+                                type="text"
+                                value={scannedId}
+                                onChange={(e) => setScannedId(e.target.value)}
+                                placeholder="Ready... Scan Barcode/QR..."
+                                className="hub-barcode-input"
+                                disabled={actionLoading || scannerStatus === 'offline'}
+                                autoComplete="off"
+                            />
+                        </div>
+                    </form>
+
+                    {/* Buttons row: Manual Lookup & Disable Scanner */}
+                    <div className="hub-desk-buttons-row">
+                        <button 
+                            type="button" 
+                            onClick={() => setShowSearchModal(true)} 
+                            className="hub-btn-lookup"
+                        >
+                            <Search size={15} className="text-slate-500" />
+                            <span>Manual Lookup</span>
+                        </button>
+                        <button 
+                            type="button" 
+                            onClick={() => setScannerStatus(scannerStatus === 'online' ? 'offline' : 'online')} 
+                            className="hub-btn-toggle"
+                        >
+                            <span className="hub-toggle-text-red">
+                                {scannerStatus === 'online' ? 'Disable Scanner' : 'Enable Scanner'}
                             </span>
-                            <span className="live-date">
-                                {currentTime.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
-                            </span>
+                        </button>
+                    </div>
+
+                    {/* Status row */}
+                    <div className="hub-console-status-row">
+                        <span className={`hub-status-dot ${scannerStatus === 'online' ? 'online' : 'offline'}`}></span>
+                        <span className="hub-status-label">
+                            Console Status: <strong>{scannerStatus === 'online' ? 'ONLINE' : 'OFFLINE'}</strong>
+                        </span>
+                    </div>
+
+                    {/* Quick action buttons row */}
+                    <div className="hub-action-btns-row">
+                        <button 
+                            type="button" 
+                            onClick={cameraActive ? stopCamera : startCameraStandby} 
+                            className={`hub-circle-icon-btn ${cameraActive ? 'active-amber' : ''}`}
+                            title={cameraActive ? 'Stop Camera' : 'Start Camera'}
+                        >
+                            <Camera size={18} className="text-amber-600" />
+                        </button>
+                        <button 
+                            type="button" 
+                            onClick={() => { scannerInputRef.current?.focus(); showToast('Scanner input focused', 'info'); }} 
+                            className="hub-circle-icon-btn"
+                            title="Barcode Input Focus"
+                        >
+                            <ScanLine size={18} className="text-amber-600" />
+                        </button>
+                        <button 
+                            type="button" 
+                            onClick={() => fetchDashboardData(false)} 
+                            className="hub-circle-icon-btn"
+                            title="Refresh Console Data"
+                        >
+                            <RefreshCw size={17} className="text-slate-600" />
+                        </button>
+                        <button 
+                            type="button" 
+                            onClick={() => setSoundEnabled(!soundEnabled)} 
+                            className="hub-circle-icon-btn"
+                            title={soundEnabled ? 'Mute Audio' : 'Unmute Audio'}
+                        >
+                            {soundEnabled ? <Volume2 size={18} className="text-amber-600" /> : <VolumeX size={18} className="text-slate-400" />}
+                        </button>
+                        <button 
+                            type="button" 
+                            onClick={toggleFullscreen} 
+                            className="hub-circle-icon-btn"
+                            title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                        >
+                            <Maximize2 size={17} className="text-slate-600" />
+                        </button>
+                    </div>
+                </div>
+
+                {/* 3. SCANNER HUD RESULT */}
+                <div className="hub-card hub-hud-card">
+                    <h3 className="hub-card-heading">Scanner HUD Result</h3>
+
+                    {activeScan ? (
+                        <div className={`hub-active-result-box ${activeScan.type}`}>
+                            <div className="hub-result-header">
+                                <div className="hub-result-badge">
+                                    {activeScan.type === 'success-in' ? (
+                                        <CheckCircle2 size={24} className="text-emerald-500" />
+                                    ) : activeScan.type === 'success-out' ? (
+                                        <CheckCircle2 size={24} className="text-amber-500" />
+                                    ) : (
+                                        <AlertTriangle size={24} className="text-rose-500" />
+                                    )}
+                                </div>
+                                <div className="hub-result-title-wrap">
+                                    <h4 className="hub-result-title">{activeScan.message}</h4>
+                                    <span className="hub-result-emp-name">{activeScan.employee?.name}</span>
+                                </div>
+                                <button 
+                                    type="button" 
+                                    onClick={() => setActiveScan(null)}
+                                    className="hub-result-close"
+                                >
+                                    ✕
+                                </button>
+                            </div>
+
+                            {activeScan.record && (
+                                <div className="hub-result-details-grid">
+                                    <div>
+                                        <span className="hub-res-label">Employee ID</span>
+                                        <span className="hub-res-val">{activeScan.employee?.employee_id}</span>
+                                    </div>
+                                    <div>
+                                        <span className="hub-res-label">Role</span>
+                                        <span className="hub-res-val">{activeScan.employee?.job_role || 'Staff'}</span>
+                                    </div>
+                                    <div>
+                                        <span className="hub-res-label">Time</span>
+                                        <span className="hub-res-val">
+                                            {activeScan.record.check_out_time
+                                                ? new Date(activeScan.record.check_out_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                                                : new Date(activeScan.record.check_in_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <span className="hub-res-label">Status</span>
+                                        <span className={`hub-res-tag ${activeScan.record.status}`}>
+                                            {activeScan.record.status?.toUpperCase()}
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+
+                            {activeScan.employee?.id && canManageEmployeePoints(user, activeScan.employee) && (
+                                <button
+                                    type="button"
+                                    onClick={() => openNoIdCardPage(activeScan.employee)}
+                                    style={{
+                                        marginTop: '0.75rem',
+                                        width: '100%',
+                                        minHeight: '42px',
+                                        borderRadius: '10px',
+                                        border: '1px solid #fecaca',
+                                        background: '#fef2f2',
+                                        color: '#b91c1c',
+                                        fontWeight: 700,
+                                        fontSize: '0.8rem',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: '0.4rem',
+                                        cursor: 'pointer',
+                                    }}
+                                >
+                                    <ShieldAlert size={15} />
+                                    <span>No ID Card? Decrease -2 Points</span>
+                                </button>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="hub-hud-awaiting-container">
+                            <div className="hub-hud-icon-badge">
+                                <Scan size={26} className="text-amber-500" />
+                            </div>
+                            <div className="hub-hud-awaiting-text">Awaiting credential scans...</div>
+                            <div className="hub-hud-shortcut-badge">
+                                Shortcut: <strong>Alt+S</strong> to force focus input
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* 4. 4 STAT KPI CARDS (2x2 GRID) */}
+                <div className="hub-kpi-stat-grid">
+                    {/* Card 1: Present */}
+                    <div className="hub-kpi-item">
+                        <div className="hub-kpi-icon-square emerald">
+                            <UserCheck size={18} className="text-emerald-600" />
+                        </div>
+                        <div className="hub-kpi-meta">
+                            <div className="hub-kpi-number">{calculatedMetrics.presentCount}</div>
+                            <div className="hub-kpi-title">PRESENT...</div>
+                        </div>
+                    </div>
+
+                    {/* Card 2: Checked In */}
+                    <div className="hub-kpi-item">
+                        <div className="hub-kpi-icon-square amber">
+                            <Clock size={18} className="text-amber-600" />
+                        </div>
+                        <div className="hub-kpi-meta">
+                            <div className="hub-kpi-number">{calculatedMetrics.checkedInCount}</div>
+                            <div className="hub-kpi-title">CHECKED...</div>
+                        </div>
+                    </div>
+
+                    {/* Card 3: Checked Out */}
+                    <div className="hub-kpi-item">
+                        <div className="hub-kpi-icon-square sky">
+                            <CheckCircle2 size={18} className="text-sky-600" />
+                        </div>
+                        <div className="hub-kpi-meta">
+                            <div className="hub-kpi-number">{calculatedMetrics.checkedOutCount ?? 0}</div>
+                            <div className="hub-kpi-title">CHECKED...</div>
+                        </div>
+                    </div>
+
+                    {/* Card 4: Late */}
+                    <div className="hub-kpi-item">
+                        <div className="hub-kpi-icon-square rose">
+                            <AlertTriangle size={18} className="text-rose-600" />
+                        </div>
+                        <div className="hub-kpi-meta">
+                            <div className="hub-kpi-number">{calculatedMetrics.lateCount}</div>
+                            <div className="hub-kpi-title">LATE ENR...</div>
                         </div>
                     </div>
                 </div>
 
-                {/* Main Content Grid */}
-                <div className="scanner-grid">
-                    
-                    {/* LEFT COLUMN: Active Scan HUD & Input Console */}
-                    <div className="scanner-control-col">
-                        
-                        {/* INPUT CONSOLE */}
-                        <div className="hud-panel glass-card">
-                            <div className="hud-glow-line"></div>
-                            <h2 className="hud-panel-title">Scanner Control Desk</h2>
-                            
-                            {/* Standby Camera Viewport (Unified) */}
-                            <div className="scanner-camera-viewport">
-                                <div 
-                                    className="live-camera-feed-card animate-scale-in" 
-                                    style={{ display: cameraActive ? 'block' : 'none' }}
-                                >
-                                    <div className="camera-scan-laser"></div>
-                                    <div className="camera-scan-target"></div>
-                                    <video ref={videoRef} className={`camera-video-screen ${isMirrored ? 'mirrored' : ''}`} autoPlay muted playsInline></video>
-                                    <div className="camera-scanning-indicator">
-                                        <RefreshCw className="h-3 w-3 animate-spin text-yellow-500" />
-                                        <span>Standby Scanner Active</span>
-                                    </div>
-                                </div>
+                {/* 5. WEEKLY SCANNING PATTERNS (IMAGE 3) */}
+                <div className="hub-card hub-patterns-card">
+                    <h3 className="hub-card-heading">Weekly Scanning Patterns</h3>
 
-                                {!cameraActive && (
-                                    <div className="camera-fallback-screen">
-                                        {cameraError ? (
-                                            <>
-                                                <AlertCircle className="h-8 w-8 text-red-400 mb-2" />
-                                                <span className="fallback-text" style={{ color: '#f87171' }}>Camera Error</span>
-                                                <span className="fallback-subtext">{cameraError}</span>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <div className="radar-ripple-effect">
-                                                    <Scan className="h-8 w-8 text-yellow-500 opacity-40 animate-pulse" />
-                                                </div>
-                                                <span className="fallback-text">Camera Standby Offline</span>
-                                                <span className="fallback-subtext">USB Scanner & Manual Entry Enabled</span>
-                                            </>
-                                        )}
-                                        <button 
-                                            type="button" 
-                                            onClick={startCameraStandby} 
-                                            disabled={cameraLoading}
-                                            className="btn-activate-camera"
-                                        >
-                                            {cameraLoading ? 'Connecting...' : cameraError ? 'Retry Camera' : 'Activate Camera'}
-                                        </button>
-                                    </div>
-                                )}
+                    <div className="hub-chart-container">
+                        <ResponsiveContainer width="100%" height={160}>
+                            <AreaChart data={weeklyChartData} margin={{ top: 20, right: 15, left: -25, bottom: 0 }}>
+                                <defs>
+                                    <linearGradient id="hubRoseGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.12} />
+                                        <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.0} />
+                                    </linearGradient>
+                                </defs>
+                                <XAxis 
+                                    dataKey="name" 
+                                    stroke="#94a3b8" 
+                                    fontSize={11} 
+                                    tickLine={false} 
+                                    axisLine={{ stroke: '#f1f5f9' }} 
+                                />
+                                <YAxis 
+                                    stroke="#94a3b8" 
+                                    fontSize={11} 
+                                    tickLine={false} 
+                                    axisLine={false} 
+                                    domain={[0, 4]} 
+                                    ticks={[0, 1, 2, 3, 4]} 
+                                />
+                                <Tooltip 
+                                    contentStyle={{ 
+                                        background: '#1c212e', 
+                                        color: '#ffffff', 
+                                        borderRadius: '10px', 
+                                        border: 'none', 
+                                        fontSize: '11px',
+                                        padding: '6px 10px'
+                                    }} 
+                                />
+                                <Area 
+                                    type="monotone" 
+                                    dataKey="Late" 
+                                    stroke="#f43f5e" 
+                                    strokeWidth={2.2} 
+                                    fillOpacity={1} 
+                                    fill="url(#hubRoseGrad)"
+                                    dot={(props) => {
+                                        const isSatOrToday = props.payload?.name === currentDayName || props.payload?.name === 'Sat';
+                                        if (isSatOrToday) {
+                                            return (
+                                                <circle 
+                                                    key={props.key} 
+                                                    cx={props.cx} 
+                                                    cy={props.cy} 
+                                                    r={4.5} 
+                                                    fill="#f43f5e" 
+                                                    stroke="#ffffff" 
+                                                    strokeWidth={2} 
+                                                />
+                                            );
+                                        }
+                                        return null;
+                                    }} 
+                                />
+                            </AreaChart>
+                        </ResponsiveContainer>
+
+                        {/* Floating Dark Tooltip Box matching Screenshot */}
+                        <div className="hub-chart-floating-box">
+                            <div className="hub-floating-day">{currentDayName}</div>
+                            <div className="hub-floating-row red">
+                                Late : {todayDayStats.Late}
                             </div>
-
-                            <form onSubmit={(e) => { e.preventDefault(); handleProcessScan(); }} className="scan-form">
-                                <div className={`scanner-input-wrapper ${scannerStatus === 'offline' ? 'offline' : ''}`}>
-                                    <Scan className={`scanner-hud-icon ${actionLoading ? 'anim-scan-glow' : ''}`} />
-                                    <input
-                                        ref={scannerInputRef}
-                                        type="text"
-                                        value={scannedId}
-                                        onChange={(e) => setScannedId(e.target.value)}
-                                        placeholder="Ready... Scan Barcode/QR or Enter ID"
-                                        disabled={actionLoading || scannerStatus === 'offline'}
-                                        className="scanner-hud-input"
-                                        autoComplete="off"
-                                    />
-                                    {scannedId && (
-                                        <button 
-                                            type="button" 
-                                            onClick={() => setScannedId('')} 
-                                            className="clear-scan-btn"
-                                        >
-                                            <XCircle className="h-4 w-4" />
-                                        </button>
-                                    )}
-                                </div>
-                            </form>
-
-                            {/* Action Buttons */}
-                            <div className="console-actions-row">
-                                <button
-                                    onClick={() => setShowSearchModal(true)}
-                                    className="console-btn search"
-                                >
-                                    <Search className="h-4 w-4" />
-                                    Manual Lookup
-                                </button>
-                                
-                                <button 
-                                    onClick={() => setScannerStatus(scannerStatus === 'online' ? 'offline' : 'online')}
-                                    className={`console-btn ${scannerStatus === 'online' ? 'btn-red' : 'btn-green'}`}
-                                >
-                                    {scannerStatus === 'online' ? 'Disable Scanner' : 'Activate Scanner'}
-                                </button>
-                            </div>
-
-                            {/* Toggle Audio & Status */}
-                            <div className="system-toggles">
-                                <div className="system-indicator">
-                                    <span className={`status-dot-active ${scannerStatus}`}></span>
-                                    <span>Console Status: <strong>{scannerStatus.toUpperCase()}</strong></span>
-                                </div>
-                                <div className="button-group-toggles">
-                                    <button 
-                                        onClick={toggleCameraScanner} 
-                                        className={`toggle-icon-btn ${cameraActive ? 'active' : ''}`}
-                                        title={cameraActive ? 'Deactivate Camera' : 'Activate Camera'}
-                                    >
-                                        <Camera size={16} />
-                                    </button>
-                                    <button 
-                                        onClick={() => setIsMirrored(!isMirrored)} 
-                                        className={`toggle-icon-btn ${isMirrored ? 'active' : ''}`}
-                                        title={isMirrored ? 'Disable Mirror View' : 'Enable Mirror View'}
-                                        disabled={!cameraActive}
-                                        style={{ opacity: cameraActive ? 1 : 0.5 }}
-                                    >
-                                        <FlipHorizontal size={16} />
-                                    </button>
-                                    <button 
-                                        onClick={() => setSimulationEnabled(!simulationEnabled)} 
-                                        className={`toggle-icon-btn ${simulationEnabled ? 'active' : ''}`}
-                                        title={simulationEnabled ? 'Disable Demo Auto-Scan' : 'Enable Demo Auto-Scan'}
-                                    >
-                                        <RefreshCw size={16} className={simulationEnabled ? 'animate-spin' : ''} />
-                                    </button>
-                                    <button 
-                                        onClick={() => setSoundEnabled(!soundEnabled)} 
-                                        className={`toggle-icon-btn ${soundEnabled ? 'active' : ''}`}
-                                        title={soundEnabled ? 'Mute Chime' : 'Unmute Chime'}
-                                    >
-                                        {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-                                    </button>
-                                    <button 
-                                        onClick={toggleFullscreen} 
-                                        className={`toggle-icon-btn ${isFullscreen ? 'active' : ''}`}
-                                        title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-                                    >
-                                        {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-                                    </button>
-                                </div>
+                            <div className="hub-floating-row green">
+                                Present : {todayDayStats.Present}
                             </div>
                         </div>
+                    </div>
+                </div>
 
-                        {/* LIVE EMPLOYEE DETAILS CARD */}
-                        <div className="hud-panel glass-card">
-                            <h2 className="hud-panel-title">Scanner HUD Result</h2>
-                            
-                            {!activeScan ? (
-                                <div className="scan-placeholder-state">
-                                    <div className="radar-circle animate-ping"></div>
-                                    <Scan className="h-10 w-10 text-yellow-500 opacity-20" />
-                                    <p>Awaiting credential scans...</p>
-                                    <span className="shortcut-tip">Shortcut: Alt+S to force focus input</span>
-                                </div>
-                            ) : activeScan.type === 'error' ? (
-                                <div className="hud-result-box error animate-scale-in">
-                                    <div className="card-top-alert red">
-                                        <ShieldAlert className="h-5 w-5" />
-                                        <span>Invalid Scan Request</span>
-                                    </div>
-                                    <div className="error-alert-shell">
-                                        <XCircle className="h-12 w-12 text-red-500 animate-bounce" />
-                                        <h3>Authentication Failed</h3>
-                                        <p>{activeScan.message}</p>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className={`hud-result-box ${activeScan.type} animate-scale-in`}>
-                                    
-                                    {/* Success banner */}
-                                    <div className={`card-top-alert ${activeScan.type === 'success-in' ? 'green' : activeScan.type === 'success-out' ? 'blue' : 'orange'}`}>
-                                        <CheckCircle2 className="h-5 w-5" />
-                                        <span>{activeScan.message}</span>
-                                    </div>
+                {/* 6. RECENT SCANS (IMAGE 3) */}
+                <div className="hub-card hub-scans-card">
+                    <h3 className="hub-card-heading">Recent Scans ({filteredScansList.length})</h3>
 
-                                    {/* Employee Profile Details */}
-                                    <div className="scan-user-card-layout">
-                                        <div className="avatar-shield">
-                                            {activeScan.employee.avatar_url ? (
-                                                <img src={activeScan.employee.avatar_url} alt="Profile" className="user-scan-avatar" />
-                                            ) : (
-                                                <div className="initial-scan-placeholder">
-                                                    {activeScan.employee.name?.charAt(0)}
-                                                </div>
-                                            )}
-                                            {activeScan.type === 'success-in' && <div className="badge-corner checkin"><Check size={12} /></div>}
-                                        </div>
-                                        
-                                        <div className="scanned-info">
-                                            <h3 className="scanned-name">{activeScan.employee.name}</h3>
-                                            <span className="scanned-id-badge">{activeScan.employee.employee_id}</span>
-                                            
-                                            <div className="scanned-role-row">
-                                                <span className="tag job">{activeScan.employee.job_role || 'Staff'}</span>
-                                                <span className="tag date">{activeScan.record?.date}</span>
+                    {/* Filter dropdowns & actions row */}
+                    <div className="hub-filters-bar">
+                        <div className="hub-dropdown-control">
+                            <select 
+                                value={periodFilter} 
+                                onChange={(e) => setPeriodFilter(e.target.value)} 
+                                className="hub-filter-select"
+                            >
+                                <option value="today">Today</option>
+                                <option value="yesterday">Yesterday</option>
+                                <option value="week">This Week</option>
+                                <option value="month">This Month</option>
+                            </select>
+                            <ChevronDown size={13} className="hub-dropdown-chevron" />
+                        </div>
+
+                        <div className="hub-dropdown-control">
+                            <select 
+                                value={deptFilter} 
+                                onChange={(e) => setDeptFilter(e.target.value)} 
+                                className="hub-filter-select"
+                            >
+                                <option value="all">All Departments</option>
+                                {departmentsList.map(dept => (
+                                    <option key={dept} value={dept}>{dept}</option>
+                                ))}
+                            </select>
+                            <ChevronDown size={13} className="hub-dropdown-chevron" />
+                        </div>
+
+                        <div className="hub-dropdown-control">
+                            <select 
+                                value={statusFilter} 
+                                onChange={(e) => setStatusFilter(e.target.value)} 
+                                className="hub-filter-select"
+                            >
+                                <option value="all">All Statuses</option>
+                                <option value="working">Present / Working</option>
+                                <option value="completed">Completed</option>
+                                <option value="late">Late</option>
+                            </select>
+                            <ChevronDown size={13} className="hub-dropdown-chevron" />
+                        </div>
+
+                        <div className="hub-export-icons-wrap">
+                            <button 
+                                type="button" 
+                                onClick={handleExportCSV} 
+                                className="hub-circle-export-btn"
+                                title="Download CSV"
+                            >
+                                <Download size={14} className="text-slate-600" />
+                            </button>
+                            <button 
+                                type="button" 
+                                onClick={handlePrint} 
+                                className="hub-circle-export-btn"
+                                title="Print Records"
+                            >
+                                <Printer size={14} className="text-slate-600" />
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Empty State or Scans List */}
+                    {filteredScansList.length === 0 ? (
+                        <div className="hub-scans-empty-box">
+                            <div className="hub-empty-exclamation-circle">
+                                <span>!</span>
+                            </div>
+                            <p className="hub-empty-message">No scanning entries match active filters.</p>
+                        </div>
+                    ) : (
+                        <div className="hub-scans-records-list">
+                            {filteredScansList.slice(0, 15).map((scan) => {
+                                const isWorking = !scan.check_out_time;
+                                return (
+                                    <div 
+                                        key={scan.id} 
+                                        className="hub-scan-item-row"
+                                        onClick={() => scan.employees && handleViewHistory(scan.employees)}
+                                    >
+                                        <div className="hub-scan-item-left">
+                                            <div className="hub-scan-emp-avatar">
+                                                {scan.employees?.avatar_url ? (
+                                                    <img src={scan.employees.avatar_url} alt={scan.employees.name} />
+                                                ) : (
+                                                    <span>{scan.employees?.name?.charAt(0) || 'U'}</span>
+                                                )}
+                                            </div>
+                                            <div>
+                                                <div className="hub-scan-emp-name">{scan.employees?.name || 'Staff Member'}</div>
+                                                <div className="hub-scan-emp-sub">{scan.employees?.employee_id} • {scan.employees?.job_role || 'Staff'}</div>
                                             </div>
                                         </div>
-                                    </div>
 
-                                    {/* Scan Details Audit Card */}
-                                    <div className="audit-scanned-card">
-                                        <div className="audit-metric-row">
-                                            <span className="audit-label">Scan Mode:</span>
-                                            <span className="audit-value uppercase">{activeScan.record?.scan_method || 'BARCODE'}</span>
-                                        </div>
-                                        
-                                        <div className="audit-metric-row">
-                                            <span className="audit-label">Check-In:</span>
-                                            <span className="audit-value font-mono">
-                                                {calculateCheckinDetails(activeScan.record)?.time || '--:--'}
-                                                {calculateCheckinDetails(activeScan.record)?.isLate && (
-                                                    <span className="late-badge ml-1 text-red-500 text-xs font-bold">LATE</span>
-                                                )}
+                                        <div className="hub-scan-item-right">
+                                            <span className={`hub-status-pill-badge ${isWorking ? 'working' : scan.status === 'late' ? 'late' : 'completed'}`}>
+                                                {isWorking ? 'WORKING' : scan.status === 'late' ? 'LATE' : 'COMPLETED'}
+                                            </span>
+                                            <span className="hub-scan-time-text">
+                                                {scan.check_in_time ? new Date(scan.check_in_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
                                             </span>
                                         </div>
-
-                                        {activeScan.record?.check_out_time && (
-                                            <>
-                                                <div className="audit-metric-row">
-                                                    <span className="audit-label">Check-Out:</span>
-                                                    <span className="audit-value font-mono">
-                                                        {new Date(activeScan.record.check_out_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                                    </span>
-                                                </div>
-                                                <div className="audit-metric-row border-t mt-2 pt-2">
-                                                    <span className="audit-label font-bold text-yellow-600">Hours Logged:</span>
-                                                    <span className="audit-value font-bold text-yellow-600 font-mono">
-                                                        {activeScan.record.total_hours} hrs
-                                                    </span>
-                                                </div>
-                                            </>
-                                        )}
-                                        
-                                        <div className="audit-metric-row">
-                                            <span className="audit-label">Verifier Admin:</span>
-                                            <span className="audit-value text-gray-500">{activeScan.record?.admin_name || 'System'}</span>
-                                        </div>
                                     </div>
-                                    
-                                    {/* Action button to load History */}
-                                    <button 
-                                        onClick={() => handleViewHistory(activeScan.employee)}
-                                        className="btn-history-trigger"
-                                    >
-                                        View Employee Streak & Strengths
-                                    </button>
-                                </div>
-                            )}
+                                );
+                            })}
                         </div>
-                    </div>
-
-                    {/* RIGHT COLUMN: Dashboard Statistics & Timeline */}
-                    <div className="scanner-analytics-col">
-                        
-                        {/* SUMMARY CARDS GRID */}
-                        <div className="stats-dashboard-grid">
-                            <div className="mini-stat-card glass-card green-glow">
-                                <div className="icon-wrapper green">
-                                    <UserCheck className="h-5 w-5" />
-                                </div>
-                                <div className="stat-digits">
-                                    <h3>{calculatedMetrics.presentCount}</h3>
-                                    <p>Present Today</p>
-                                </div>
-                            </div>
-
-                            <div className="mini-stat-card glass-card yellow-glow">
-                                <div className="icon-wrapper yellow">
-                                    <Clock className="h-5 w-5" />
-                                </div>
-                                <div className="stat-digits">
-                                    <h3>{calculatedMetrics.checkedInCount}</h3>
-                                    <p>Checked In</p>
-                                </div>
-                            </div>
-
-                            <div className="mini-stat-card glass-card blue-glow">
-                                <div className="icon-wrapper blue">
-                                    <CheckCircle2 className="h-5 w-5" />
-                                </div>
-                                <div className="stat-digits">
-                                    <h3>{calculatedMetrics.checkedOutCount}</h3>
-                                    <p>Checked Out</p>
-                                </div>
-                            </div>
-
-                            <div className="mini-stat-card glass-card red-glow">
-                                <div className="icon-wrapper red">
-                                    <AlertTriangle className="h-5 w-5" />
-                                </div>
-                                <div className="stat-digits">
-                                    <h3>{calculatedMetrics.lateCount}</h3>
-                                    <p>Late Enrolled</p>
-                                </div>
-                            </div>
-
-                            <div className="mini-stat-card glass-card gray-glow">
-                                <div className="icon-wrapper gray">
-                                    <Users className="h-5 w-5" />
-                                </div>
-                                <div className="stat-digits">
-                                    <h3>{calculatedMetrics.absentCount}</h3>
-                                    <p>Absent Employees</p>
-                                </div>
-                            </div>
-
-                            <div className="mini-stat-card glass-card gold-glow">
-                                <div className="icon-wrapper gold">
-                                    <Award className="h-5 w-5" />
-                                </div>
-                                <div className="stat-digits">
-                                    <h3>{calculatedMetrics.avgHours}h</h3>
-                                    <p>Avg Hours Today</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* GRAPH AREA */}
-                        <div className="hud-panel glass-card">
-                            <h2 className="hud-panel-title">Weekly Scanning Patterns</h2>
-                            <div className="chart-wrapper">
-                                <ResponsiveContainer width="100%" height={200}>
-                                    <AreaChart data={weeklyChartData}>
-                                        <defs>
-                                            <linearGradient id="colorPresent" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="#4CAF50" stopOpacity={0.4}/>
-                                                <stop offset="95%" stopColor="#4CAF50" stopOpacity={0}/>
-                                            </linearGradient>
-                                            <linearGradient id="colorLate" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="#F44336" stopOpacity={0.4}/>
-                                                <stop offset="95%" stopColor="#F44336" stopOpacity={0}/>
-                                            </linearGradient>
-                                        </defs>
-                                        <XAxis dataKey="name" stroke="#9CA3AF" fontSize={11} tickLine={false} />
-                                        <YAxis stroke="#9CA3AF" fontSize={11} width={30} tickLine={false} />
-                                        <Tooltip contentStyle={{ background: '#111827', color: '#fff', borderRadius: '8px', border: 'none' }} />
-                                        <Area type="monotone" dataKey="Present" stroke="#4CAF50" fillOpacity={1} fill="url(#colorPresent)" strokeWidth={2} />
-                                        <Area type="monotone" dataKey="Late" stroke="#F44336" fillOpacity={1} fill="url(#colorLate)" strokeWidth={2} />
-                                    </AreaChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </div>
-
-                        {/* RECENT SCANS TABLE */}
-                        <div className="hud-panel glass-card">
-                            <div className="panel-header-actions">
-                                <h2 className="hud-panel-title">Recent Scans ({filteredScansList.length})</h2>
-                                <div className="filter-group">
-                                    
-                                    {/* Period Filter */}
-                                    <select 
-                                        value={periodFilter} 
-                                        onChange={(e) => setPeriodFilter(e.target.value)}
-                                        className="filter-dropdown period"
-                                    >
-                                        <option value="today">Today</option>
-                                        <option value="yesterday">Yesterday</option>
-                                        <option value="week">This Week</option>
-                                        <option value="month">This Month</option>
-                                    </select>
-                                    
-                                    {/* Department Filter */}
-                                    <select 
-                                        value={deptFilter} 
-                                        onChange={(e) => setDeptFilter(e.target.value)}
-                                        className="filter-dropdown dept"
-                                    >
-                                        <option value="all">All Departments</option>
-                                        {departments.map(dept => (
-                                            <option key={dept} value={dept}>{dept}</option>
-                                        ))}
-                                    </select>
-
-                                    {/* Status Filter */}
-                                    <select 
-                                        value={statusFilter} 
-                                        onChange={(e) => setStatusFilter(e.target.value)}
-                                        className="filter-dropdown status"
-                                    >
-                                        <option value="all">All Statuses</option>
-                                        <option value="working">Checked In</option>
-                                        <option value="completed">Checked Out</option>
-                                        <option value="late">Late Arrival</option>
-                                    </select>
-                                    
-                                    {/* Action Exports */}
-                                    <button onClick={handleExportCSV} className="export-action-icon" title="Export CSV">
-                                        <Download size={15} />
-                                    </button>
-                                    
-                                    <button onClick={handlePrint} className="export-action-icon" title="Print List">
-                                        <Printer size={15} />
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Table scroll box */}
-                            <div className="scans-timeline-scroll">
-                                {loading ? (
-                                    <div className="timeline-loading-shell">
-                                        <div className="spinner"></div>
-                                        <span>Querying Database Logs...</span>
-                                    </div>
-                                ) : filteredScansList.length === 0 ? (
-                                    <div className="timeline-empty-shell">
-                                        <AlertCircle className="h-8 w-8 text-yellow-500 opacity-30" />
-                                        <p>No scanning entries match active filters.</p>
-                                    </div>
-                                ) : (
-                                    <table className="scans-timeline-table">
-                                        <thead>
-                                            <tr>
-                                                <th>Employee</th>
-                                                <th>Date/Day</th>
-                                                <th>Check-In</th>
-                                                <th>Check-Out</th>
-                                                <th>Hours</th>
-                                                <th>Status</th>
-                                                <th>Admin</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {filteredScansList.map((scan) => (
-                                                <tr key={scan.id} className="timeline-row">
-                                                    <td>
-                                                        <div className="emp-log-badge">
-                                                            <div className="mini-avatar">
-                                                                {scan.employees?.avatar_url ? (
-                                                                    <img src={scan.employees.avatar_url} alt="Profile" />
-                                                                ) : (
-                                                                    scan.employees?.name?.charAt(0)
-                                                                )}
-                                                            </div>
-                                                            <div>
-                                                                <span className="emp-log-name font-bold block">{scan.employees?.name}</span>
-                                                                <span className="emp-log-id text-xs text-muted-foreground">{scan.employees?.employee_id}</span>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <span className="log-date block">{scan.date}</span>
-                                                        <span className="log-day text-xs text-muted-foreground">{scan.day}</span>
-                                                    </td>
-                                                    <td>
-                                                        <span className="log-time font-mono">
-                                                            {new Date(scan.check_in_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <span className="log-time font-mono">
-                                                            {scan.check_out_time 
-                                                                ? new Date(scan.check_out_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                                                                : '--:--'}
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <span className="log-hours font-mono font-bold">
-                                                            {scan.total_hours || '0.00'}
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <span className={`status-badge ${scan.status}`}>
-                                                            {scan.status}
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <span className="log-admin text-xs">{scan.admin_name || 'System'}</span>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                )}
-                            </div>
-                        </div>
-
-                    </div>
+                    )}
                 </div>
 
                 {/* MANUAL LOOKUP SEARCH MODAL */}
@@ -1351,12 +1367,16 @@ export default function AdminAttendanceScanner() {
                                         <Star className="h-6 w-6 text-yellow-500 fill-current" />
                                     </div>
                                     <div>
-                                        <h4>Attendance Champion</h4>
-                                        <p className="text-xs text-yellow-600 font-bold">100% Reliability Status</p>
+                                        <h4>{employeeHistory.length >= 5 ? 'Attendance Champion' : employeeHistory.length > 0 ? 'Active Member' : 'New Member'}</h4>
+                                        <p className="text-xs text-yellow-600 font-bold">
+                                            {employeeHistory.length > 0
+                                                ? `${Math.round((employeeHistory.filter(h => h.status !== 'absent' && !resolveRecordPunctuality(h).isLate).length / employeeHistory.length) * 100)}% Reliability Status`
+                                                : 'No Prior Records'}
+                                        </p>
                                     </div>
                                 </div>
                                 <div className="streak-count-pill">
-                                    <span>🔥 12 Days Streak</span>
+                                    <span>🔥 {employeeHistory.length} Days Logged</span>
                                 </div>
                             </div>
 
@@ -1382,6 +1402,144 @@ export default function AdminAttendanceScanner() {
                                         ))
                                     )}
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* ATTENDANCE CONFIRMED POPUP MODAL */}
+                {confirmedScan && (
+                    <div className="scanner-modal-backdrop" onClick={() => setConfirmedScan(null)}>
+                        <div className="scanner-modal-sheet glass-card max-w-md" onClick={(e) => e.stopPropagation()} style={{ textAlign: 'center' }}>
+                            <div style={{
+                                width: '68px',
+                                height: '68px',
+                                borderRadius: '50%',
+                                background: confirmedScan.type === 'check-in' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255, 193, 7, 0.15)',
+                                color: confirmedScan.type === 'check-in' ? '#10B981' : '#FFC107',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                margin: '0 auto 1rem',
+                                boxShadow: confirmedScan.type === 'check-in' ? '0 0 25px rgba(16, 185, 129, 0.25)' : '0 0 25px rgba(255, 193, 7, 0.25)'
+                            }}>
+                                <CheckCircle2 size={40} />
+                            </div>
+
+                            <h3 style={{ fontSize: '1.4rem', fontWeight: 800, margin: '0 0 0.5rem', color: 'var(--foreground)' }}>
+                                {confirmedScan.type === 'check-in' ? 'Attendance Confirmed' : 'Check-Out Confirmed'}
+                            </h3>
+                            <p style={{ color: 'var(--muted-foreground)', fontSize: '0.875rem', margin: '0 0 1.25rem' }}>
+                                {confirmedScan.type === 'check-in' ? 'Employee check-in logged to the system' : 'Employee shift check-out recorded'}
+                            </p>
+
+                            <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '1rem',
+                                padding: '1rem',
+                                background: 'rgba(0, 0, 0, 0.03)',
+                                borderRadius: '1rem',
+                                marginBottom: '1.25rem',
+                                border: '1px solid var(--border)',
+                                textAlign: 'left'
+                            }}>
+                                <div style={{
+                                    width: '54px',
+                                    height: '54px',
+                                    borderRadius: '50%',
+                                    background: 'var(--primary)',
+                                    color: '#000',
+                                    fontWeight: 800,
+                                    fontSize: '1.3rem',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    overflow: 'hidden',
+                                    flexShrink: 0
+                                }}>
+                                    {confirmedScan.employee.avatar_url ? (
+                                        <img src={confirmedScan.employee.avatar_url} alt={confirmedScan.employee.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                    ) : (
+                                        confirmedScan.employee.name?.charAt(0) || 'U'
+                                    )}
+                                </div>
+                                <div style={{ minWidth: 0 }}>
+                                    <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--foreground)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                        {confirmedScan.employee.name}
+                                    </div>
+                                    <div style={{ fontSize: '0.8rem', color: 'var(--muted-foreground)' }}>
+                                        ID: {confirmedScan.employee.employee_id} • {confirmedScan.employee.job_role || 'Staff'}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style={{
+                                display: 'grid',
+                                gridTemplateColumns: '1fr 1fr',
+                                gap: '0.75rem',
+                                marginBottom: '1.5rem',
+                                fontSize: '0.85rem'
+                            }}>
+                                <div style={{ padding: '0.75rem', background: 'var(--card)', borderRadius: '0.625rem', border: '1px solid var(--border)', textAlign: 'left' }}>
+                                    <span style={{ color: 'var(--muted-foreground)', display: 'block', fontSize: '0.75rem' }}>Timestamp</span>
+                                    <strong style={{ fontFamily: 'var(--font-mono)', fontSize: '0.95rem' }}>
+                                        {confirmedScan.type === 'check-in'
+                                            ? (confirmedScan.record.check_in_time ? new Date(confirmedScan.record.check_in_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Now')
+                                            : (confirmedScan.record.check_out_time ? new Date(confirmedScan.record.check_out_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Now')}
+                                    </strong>
+                                </div>
+                                <div style={{ padding: '0.75rem', background: 'var(--card)', borderRadius: '0.625rem', border: '1px solid var(--border)', textAlign: 'left' }}>
+                                    <span style={{ color: 'var(--muted-foreground)', display: 'block', fontSize: '0.75rem' }}>
+                                        {confirmedScan.type === 'check-in' ? 'Punctuality' : 'Working Time'}
+                                    </span>
+                                    <strong style={{
+                                        color: confirmedScan.type === 'check-in' 
+                                            ? (resolveRecordPunctuality(confirmedScan.record).isLate ? '#EF4444' : '#10B981')
+                                            : 'var(--foreground)',
+                                        fontSize: '0.95rem'
+                                    }}>
+                                        {confirmedScan.type === 'check-in' 
+                                            ? (resolveRecordPunctuality(confirmedScan.record).isLate ? `${resolveRecordPunctuality(confirmedScan.record).lateMinutes}m Late` : 'On Time')
+                                            : `${confirmedScan.record.total_hours || '0.00'} hrs`}
+                                    </strong>
+                                </div>
+                            </div>
+
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                                {confirmedScan.employee?.id && canManageEmployeePoints(user, confirmedScan.employee) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => openNoIdCardPage(confirmedScan.employee)}
+                                        style={{
+                                            width: '100%',
+                                            minHeight: '44px',
+                                            borderRadius: '10px',
+                                            border: '1px solid #fecaca',
+                                            background: '#fef2f2',
+                                            color: '#b91c1c',
+                                            fontWeight: 700,
+                                            fontSize: '0.85rem',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: '0.4rem',
+                                            cursor: 'pointer',
+                                        }}
+                                    >
+                                        <ShieldAlert size={16} />
+                                        <span>Mark No ID Card (-2 Points)</span>
+                                    </button>
+                                )}
+
+                                <button
+                                    type="button"
+                                    onClick={() => setConfirmedScan(null)}
+                                    className="btn-primary"
+                                    style={{ width: '100%', padding: '0.75rem' }}
+                                >
+                                    Continue (Alt+S for Next Scan)
+                                </button>
                             </div>
                         </div>
                     </div>

@@ -2,14 +2,17 @@ import { useEffect, useState } from 'react';
 import Layout from '../components/Layout';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { Calendar, ArrowLeft, Clock, TrendingUp, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, ArrowLeft, Clock, TrendingUp, ChevronLeft, ChevronRight, Code } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { formatDecimalHours } from '../utils/formatTime';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { aggregateAttendanceByDate } from '../utils/attendance';
+import { fetchEmployeePublicProfile } from '../services/employeeDirectoryService';
+import { fetchRemoteSkillsForEmployee, loadSkillsForEmployee } from '../utils/skillsStorage';
+import PerformanceSummary from '../components/performance/PerformanceSummary';
+import { formatLocalDate, parseLocalDate } from '../utils/dateUtils';
 import './AdminEmployeeStats.css';
 
-import { pageInfo } from '../utils/pageInfo';
 
 export default function AdminEmployeeStats() {
     const { user } = useAuth();
@@ -17,6 +20,7 @@ export default function AdminEmployeeStats() {
     const navigate = useNavigate();
 
     const [employee, setEmployee] = useState(null);
+    const [employeeSkills, setEmployeeSkills] = useState([]);
     const [history, setHistory] = useState([]);
     const [view, setView] = useState('daily');
     const [chartData, setChartData] = useState([]);
@@ -40,15 +44,17 @@ export default function AdminEmployeeStats() {
 
     const fetchEmployeeData = async () => {
         try {
-            // Fetch Employee Details
-            const { data: empData, error: empError } = await supabase
-                .from('employees')
-                .select('*')
-                .eq('id', id)
-                .single();
-
-            if (empError) throw empError;
+            // Fetch Employee Details (schema-safe projection)
+            const empData = await fetchEmployeePublicProfile(id, { forceRefresh: true });
+            if (!empData) throw new Error('Employee not found');
             setEmployee(empData);
+            setEmployeeSkills(loadSkillsForEmployee(empData));
+
+            const resolvedSkills = await fetchRemoteSkillsForEmployee(id, {
+                emp: empData,
+                forceRefresh: true,
+            });
+            setEmployeeSkills(Array.isArray(resolvedSkills) ? resolvedSkills : []);
 
             // Fetch History
             const { data: histData, error: histError } = await supabase
@@ -76,7 +82,7 @@ export default function AdminEmployeeStats() {
             for (let i = 29; i >= 0; i--) {
                 const d = new Date(selectedDate);
                 d.setDate(now.getDate() - i);
-                const dateStr = d.toISOString().split('T')[0];
+                const dateStr = formatLocalDate(d);
                 const record = history.find(h => h.date === dateStr);
                 processed.push({
                     name: d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' }),
@@ -184,9 +190,9 @@ export default function AdminEmployeeStats() {
                                 <div className="date-popup">
                                     <input
                                         type="date"
-                                        value={selectedDate.toISOString().split('T')[0]}
+                                        value={formatLocalDate(selectedDate)}
                                         onChange={(e) => {
-                                            setSelectedDate(new Date(e.target.value));
+                                            setSelectedDate(parseLocalDate(e.target.value));
                                             setShowCalendar(false);
                                         }}
                                         className="date-input"
@@ -218,6 +224,31 @@ export default function AdminEmployeeStats() {
                     </div>
                 </div>
 
+                <div className="stats-skills-card glass-card">
+                    <div className="stats-skills-header">
+                        <div className="stats-skills-title-wrap">
+                            <Code className="h-4 w-4 text-indigo-500" />
+                            <span>Professional Skills</span>
+                        </div>
+                        <button
+                            type="button"
+                            className="stats-skills-manage-link"
+                            onClick={() => navigate(`/profile/skills?employeeId=${id}`)}
+                        >
+                            Manage Skills
+                        </button>
+                    </div>
+                    {employeeSkills.length > 0 ? (
+                        <div className="stats-skills-list">
+                            {employeeSkills.map((skill) => (
+                                <span key={skill} className="stats-skill-pill">{skill}</span>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="stats-skills-empty">No skills added by this employee yet.</p>
+                    )}
+                </div>
+
                 <div className="stats-cards-grid">
                     <div className="overview-card glass-card">
                         <div className="card-icon-wrapper blue">
@@ -239,6 +270,14 @@ export default function AdminEmployeeStats() {
                     </div>
                 </div>
 
+                {/* Performance Summary Card */}
+                <PerformanceSummary
+                    employeeId={id}
+                    targetDate={selectedDate}
+                    title="Performance Summary"
+                    subtitle="Aggregated tracking across monthly shifts"
+                />
+
                 <div className="chart-section glass-card">
                     <div className="chart-header">
                         <h3 className="chart-title">Performance Timeline</h3>
@@ -256,7 +295,7 @@ export default function AdminEmployeeStats() {
                     </div>
 
                     <div className="chart-container">
-                        <ResponsiveContainer width="100%" height="100%">
+                        <ResponsiveContainer width="100%" height={256} minWidth={0}>
                             <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                                 <XAxis
                                     dataKey="name"
@@ -272,10 +311,10 @@ export default function AdminEmployeeStats() {
                                 />
                                 <Tooltip
                                     cursor={{ fill: 'var(--muted)', radius: 8 }}
-                                    contentStyle={{ 
-                                        backgroundColor: 'var(--card)', 
-                                        border: '1px solid var(--border)', 
-                                        borderRadius: 'var(--radius)', 
+                                    contentStyle={{
+                                        backgroundColor: 'var(--card)',
+                                        border: '1px solid var(--border)',
+                                        borderRadius: 'var(--radius)',
                                         boxShadow: 'var(--shadow)',
                                         color: 'var(--foreground)'
                                     }}
@@ -285,9 +324,9 @@ export default function AdminEmployeeStats() {
                                 />
                                 <Bar dataKey="hours" radius={[4, 4, 0, 0]} barSize={view === 'daily' ? 16 : 32}>
                                     {chartData.map((entry, index) => (
-                                        <Cell 
-                                            key={`cell-${index}`} 
-                                            fill={entry.hours > (view === 'daily' ? 8 : view === 'weekly' ? 40 : 160) ? 'var(--success)' : 'var(--primary)'} 
+                                        <Cell
+                                            key={`cell-${index}`}
+                                            fill={entry.hours > (view === 'daily' ? 8 : view === 'weekly' ? 40 : 160) ? 'var(--success)' : 'var(--primary)'}
                                         />
                                     ))}
                                 </Bar>

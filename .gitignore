@@ -33,3 +33,17 @@ CHAT_SYSTEM_DOCS.md
 
 # Build outputs & packages
 *.apk
+*.aab
+
+# Signing & platform secrets (never commit)
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+
+# Tooling & local caches
+supabase/.temp/
+android/.kotlin/
+
+# Stale duplicate folder
+XOFFICE-main/

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import Layout from '../components/Layout';
 import { supabase } from '../lib/supabase';
+import { invalidateEmployeesDirectory } from '../services/employeeDirectoryService';
 import { useAuth } from '../context/AuthContext';
+import { createMultipleNotifications, NOTIFICATION_TYPES } from '../services/notificationService';
 import { UserPlus, ArrowLeft, Save } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import './AdminAddEmployee.css';
 
-import { pageInfo } from '../utils/pageInfo';
 
 export default function AdminAddEmployee() {
     const { user } = useAuth();
@@ -15,6 +16,7 @@ export default function AdminAddEmployee() {
     const [formData, setFormData] = useState({
         name: '',
         employee_id: '',
+        email: '',
         password: '',
         job_role: '',
         role: 'employee'
@@ -24,11 +26,38 @@ export default function AdminAddEmployee() {
         e.preventDefault();
         setLoading(true);
         try {
+            const payload = {
+                ...formData,
+                email: formData.email ? formData.email.trim().toLowerCase() : null,
+            };
             const { error } = await supabase
                 .from('employees')
-                .insert([formData]);
+                .insert([payload]);
 
             if (error) throw error;
+
+            invalidateEmployeesDirectory();
+
+            // Broadcast welcome announcement to existing employees
+            (async () => {
+                try {
+                    const { data: allEmps } = await supabase
+                        .from('employees')
+                        .select('id')
+                        .neq('employee_id', formData.employee_id);
+                    if (allEmps && allEmps.length > 0) {
+                        await createMultipleNotifications(allEmps, {
+                            senderUserId: user?.id || null,
+                            type: NOTIFICATION_TYPES.EMPLOYEE,
+                            title: 'New Team Member Joined! 🎉',
+                            message: `Please welcome ${formData.name} (${formData.job_role || 'Team Member'}) to the Xoffice team!`,
+                            data: { screen: '/chat' }
+                        });
+                    }
+                } catch (notifErr) {
+                    console.warn('Welcome notif error:', notifErr);
+                }
+            })();
 
             alert('Employee added successfully!');
             navigate('/admin/employees');
@@ -84,6 +113,17 @@ export default function AdminAddEmployee() {
                                 value={formData.employee_id}
                                 onChange={e => setFormData({ ...formData, employee_id: e.target.value })}
                                 placeholder="e.g. EMP001"
+                            />
+                        </div>
+
+                        <div className="form-group">
+                            <label className="form-label">Authorized Google Email</label>
+                            <input
+                                type="email"
+                                className="form-input"
+                                value={formData.email}
+                                onChange={e => setFormData({ ...formData, email: e.target.value })}
+                                placeholder="e.g. employee@gmail.com (for Continue with Google)"
                             />
                         </div>
 

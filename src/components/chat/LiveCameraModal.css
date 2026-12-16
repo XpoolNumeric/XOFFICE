@@ -1,0 +1,365 @@
+/* LiveCameraModal.css - Premium WhatsApp-grade Camera Viewfinder & Direct Send */
+
+.wa-camera-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0, 0, 0, 0.92);
+    backdrop-filter: blur(8px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    animation: waCameraFadeIn 0.2s ease-out;
+}
+
+@keyframes waCameraFadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.wa-camera-modal-container {
+    position: relative;
+    width: 100%;
+    max-width: 580px;
+    height: min(88dvh, 820px);
+    max-height: min(88dvh, 820px);
+    background: #0f141c;
+    border-radius: 24px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+/* Header Top Controls */
+.wa-camera-topbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0) 100%);
+}
+
+.wa-camera-control-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.wa-camera-control-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: scale(1.08);
+}
+
+.wa-camera-control-btn:active {
+    transform: scale(0.95);
+}
+
+.wa-camera-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(10px);
+    padding: 6px 14px;
+    border-radius: 20px;
+    color: #e2e8f0;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.wa-camera-live-pulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 10px #22c55e;
+    animation: waCameraPulse 1.5s infinite;
+}
+
+@keyframes waCameraPulse {
+    0% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+    }
+    70% {
+        transform: scale(1.1);
+        box-shadow: 0 0 0 8px rgba(34, 197, 94, 0);
+    }
+    100% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+    }
+}
+
+/* Video & Image Viewfinder Viewport */
+.wa-camera-viewport {
+    flex: 1;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: #05070a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.wa-camera-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.wa-camera-video.mirrored {
+    transform: scaleX(-1);
+}
+
+.wa-camera-preview-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #05070a;
+    animation: waImgSnap 0.25s ease-out;
+}
+
+@keyframes waImgSnap {
+    from {
+        opacity: 0.5;
+        transform: scale(1.04);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* Framing Brackets */
+.wa-camera-frame-guide {
+    position: absolute;
+    inset: 40px;
+    pointer-events: none;
+    border: 1px dashed rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+}
+
+/* Bottom Controls Overlay */
+.wa-camera-bottom-panel {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    padding: 24px 20px 32px;
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.4) 60%, rgba(0, 0, 0, 0) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+
+/* Shutter Trigger Area */
+.wa-camera-shutter-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+}
+
+.wa-camera-shutter-btn {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: transparent;
+    border: 4px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 4px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.wa-camera-shutter-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: all 0.15s ease;
+}
+
+.wa-camera-shutter-btn:hover .wa-camera-shutter-inner {
+    background: #f1f5f9;
+    transform: scale(0.94);
+}
+
+.wa-camera-shutter-btn:active .wa-camera-shutter-inner {
+    transform: scale(0.85);
+    background: #cbd5e1;
+}
+
+/* After Photo Captured: Caption & Direct Send Row */
+.wa-camera-caption-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.wa-camera-caption-input {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 24px;
+    padding: 12px 20px;
+    color: #ffffff;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.wa-camera-caption-input::placeholder {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.wa-camera-caption-input:focus {
+    border-color: #25d366;
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.wa-camera-actions-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.wa-camera-retake-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 22px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 24px;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.wa-camera-retake-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.wa-camera-send-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 28px;
+    background: #25d366;
+    color: #ffffff;
+    border: none;
+    border-radius: 24px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(37, 211, 102, 0.4);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.wa-camera-send-btn:hover {
+    background: #20ba59;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 24px rgba(37, 211, 102, 0.55);
+}
+
+.wa-camera-send-btn:active {
+    transform: translateY(0);
+}
+
+/* Error / Permission Denied State */
+.wa-camera-error-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 24px;
+    text-align: center;
+    color: #f8fafc;
+    gap: 16px;
+    max-width: 400px;
+}
+
+.wa-camera-error-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #ef4444;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.wa-camera-fallback-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 24px;
+    background: #0284c7;
+    color: #ffffff;
+    border: none;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.wa-camera-fallback-btn:hover {
+    background: #0369a1;
+}
+
+/* Responsive adjustment */
+@media (max-width: 640px), (max-height: 540px) {
+    .wa-camera-modal-overlay {
+        padding: 0;
+    }
+    .wa-camera-modal-container {
+        height: 100vh;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+    }
+    .wa-camera-frame-guide {
+        inset: 16px;
+    }
+}

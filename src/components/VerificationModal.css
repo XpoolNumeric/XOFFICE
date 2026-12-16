@@ -20,6 +20,8 @@
     padding: 2rem;
     width: 100%;
     max-width: 400px;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
     text-align: center;
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
 }
@@ -76,6 +78,7 @@
 
 .verify-btn {
     width: 100%;
+    min-height: 44px;
     background-color: #2563EB;
     color: white;
     padding: 0.75rem;
@@ -116,4 +119,36 @@
     .verification-title {
         font-size: 1.25rem;
     }
+}
+
+:root.dark .verification-overlay {
+    background-color: rgba(0, 0, 0, 0.75);
+}
+
+:root.dark .verification-card {
+    background-color: #161616;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+:root.dark .verification-icon-wrapper {
+    background-color: rgba(245, 158, 11, 0.16);
+}
+
+:root.dark .verification-icon {
+    color: #fbbf24;
+}
+
+:root.dark .verification-title,
+:root.dark .verification-timer {
+    color: #F2F2F2;
+}
+
+:root.dark .verification-subtitle {
+    color: #A3A3A3;
+}
+
+:root.dark .verification-alert {
+    background-color: rgba(239, 68, 68, 0.14);
+    color: #fecaca;
+    border: 1px solid rgba(248, 113, 113, 0.25);
 }

@@ -1,6 +1,30 @@
-import * as XLSX from 'xlsx';
-import { jsPDF } from 'jspdf';
-import 'jspdf-autotable';
+import { formatLocalDate } from './dateUtils';
+
+const loadXlsx = async () => import('xlsx');
+
+const loadPdfDeps = async () => {
+    const [{ jsPDF }, autoTableMod] = await Promise.all([
+        import('jspdf'),
+        import('jspdf-autotable'),
+    ]);
+    return {
+        jsPDF,
+        autoTable: autoTableMod?.default || autoTableMod?.autoTable || autoTableMod,
+    };
+};
+
+const renderAutoTable = (targetDoc, options, autoTableFn) => {
+    if (typeof autoTableFn === 'function') {
+        return autoTableFn(targetDoc, options);
+    }
+    if (autoTableFn && typeof autoTableFn.default === 'function') {
+        return autoTableFn.default(targetDoc, options);
+    }
+    if (typeof targetDoc.autoTable === 'function') {
+        return targetDoc.autoTable(options);
+    }
+    throw new Error('autoTable library function is not loaded');
+};
 
 /**
  * Format hours helper
@@ -21,7 +45,7 @@ const formatHours = (hours) => {
 /**
  * Save and Share mobile file helper using Capacitor Filesystem and Share plugins
  */
-const saveAndShareMobileFile = async (base64Data, filename, mimeType) => {
+const saveAndShareMobileFile = async (base64Data, filename) => {
     const { Filesystem, Directory } = await import('@capacitor/filesystem');
     const { Share } = await import('@capacitor/share');
 
@@ -32,7 +56,7 @@ const saveAndShareMobileFile = async (base64Data, filename, mimeType) => {
             directory: Directory.Documents,
             recursive: true
         });
-    } catch (e) {
+    } catch {
         // Folder may already exist
     }
 
@@ -62,6 +86,8 @@ export const exportToExcel = async (data, filename, sheetName = 'Attendance') =>
         alert('No data to export');
         return;
     }
+
+    const XLSX = await loadXlsx();
 
     const formattedData = data.map(record => ({
         'Employee Name': record.employees?.name || record.name || 'Unknown',
@@ -99,8 +125,8 @@ export const exportToExcel = async (data, filename, sheetName = 'Attendance') =>
             const base64Content = XLSX.write(workbook, { bookType: 'xlsx', type: 'base64' });
             await saveAndShareMobileFile(base64Content, `${filename}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         } catch (error) {
-            console.error('Mobile Excel export error:', error);
-            alert('Failed to save Excel sheet: ' + error.message);
+            console.error('Mobile Excel export error, falling back to browser download:', error);
+            XLSX.writeFile(workbook, `${filename}.xlsx`);
         }
     } else {
         XLSX.writeFile(workbook, `${filename}.xlsx`);
@@ -116,6 +142,7 @@ export const exportToPDF = async (data, filename, reportTitle = 'Attendance Repo
         return;
     }
 
+    const { jsPDF, autoTable: autoTableFn } = await loadPdfDeps();
     const doc = new jsPDF();
     
     // Header title
@@ -139,7 +166,7 @@ export const exportToPDF = async (data, filename, reportTitle = 'Attendance Repo
         record.status || '-'
     ]);
     
-    doc.autoTable({
+    renderAutoTable(doc, {
         head: headers,
         body: rows,
         startY: 38,
@@ -156,15 +183,15 @@ export const exportToPDF = async (data, filename, reportTitle = 'Attendance Repo
             6: { cellWidth: 20 },
             7: { cellWidth: 20 }
         }
-    });
+    }, autoTableFn);
 
     if (window.Capacitor?.isNativePlatform()) {
         try {
             const pdfBase64 = doc.output('datauristring').split(',')[1];
             await saveAndShareMobileFile(pdfBase64, `${filename}.pdf`, 'application/pdf');
         } catch (error) {
-            console.error('Mobile PDF export error:', error);
-            alert('Failed to save PDF: ' + error.message);
+            console.error('Mobile PDF export error, falling back to browser download:', error);
+            doc.save(`${filename}.pdf`);
         }
     } else {
         doc.save(`${filename}.pdf`);
@@ -199,7 +226,7 @@ export const getDateRange = (referenceDate, period) => {
     }
 
     return {
-        startDate: startDate.toISOString().split('T')[0],
-        endDate: endDate.toISOString().split('T')[0]
+        startDate: formatLocalDate(startDate),
+        endDate: formatLocalDate(endDate)
     };
 };

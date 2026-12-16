@@ -12,7 +12,7 @@ export async function testConnection() {
     console.log('🔍 Testing Supabase connection...');
 
     try {
-        const { data, error } = await supabase
+        const { error } = await supabase
             .from('employees')
             .select('count')
             .limit(1);

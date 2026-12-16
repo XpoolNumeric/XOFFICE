@@ -1,5 +1,5 @@
 {
-  "appId": "com.xpool.office",
+  "appId": "com.xpool.xoffice",
   "appName": "Xoffice",
   "webDir": "dist",
   "server": {
@@ -14,11 +14,21 @@
       "launchShowDuration": 2000,
       "launchAutoHide": true,
       "launchFadeOutDuration": 300,
-      "backgroundColor": "#1a1a1a",
+      "backgroundColor": "#ffffff",
       "showSpinner": false,
       "androidScaleType": "CENTER_CROP",
       "splashFullScreen": false,
       "splashImmersive": false
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound"
+      ]
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_notification",
+      "iconColor": "#F59E0B"
     }
   }
 }

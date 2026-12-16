@@ -1,7 +1,7 @@
 .offline-alert-overlay {
     position: fixed;
-    bottom: 2rem;
-    right: 2rem;
+    bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    right: calc(1.5rem + env(safe-area-inset-right, 0px));
     z-index: 9999;
     animation: slideIn 0.3s ease-out forwards;
 }
@@ -64,15 +64,37 @@
     }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
     .offline-alert-overlay {
-        bottom: 1rem;
-        right: 1rem;
-        left: 1rem;
+        bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+        right: max(0.75rem, env(safe-area-inset-right, 0.75rem));
+        left: max(0.75rem, env(safe-area-inset-left, 0.75rem));
     }
 
     .offline-alert-card {
         width: 100%;
         max-width: none;
     }
+}
+
+:root.dark .offline-alert-card {
+    background-color: #1f1a0d;
+    border-color: rgba(251, 191, 36, 0.45);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+:root.dark .offline-icon-wrapper {
+    background-color: rgba(245, 158, 11, 0.22);
+}
+
+:root.dark .offline-icon {
+    color: #fbbf24;
+}
+
+:root.dark .offline-content h3 {
+    color: #fef3c7;
+}
+
+:root.dark .offline-content p {
+    color: #fcd34d;
 }
